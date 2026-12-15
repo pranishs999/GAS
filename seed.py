@@ -1,6 +1,6 @@
 from models import User, Vehicle, db
 
-DEMO_ADMIN_EMAIL = "admin@garmautosewa.edu.np"
+DEMO_ADMIN_EMAIL = "admin@mail.com"
 DEMO_ADMIN_MOBILE = "9800000001"
 DEMO_ADMIN_PASSWORD = "AdminDemo@2025"
 
