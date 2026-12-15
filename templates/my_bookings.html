@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Customer Rentals</p>
+      <h1 class="text-3xl font-extrabold mt-1">My Bookings</h1>
+      <p class="text-slate-300 text-sm mt-1">Track approval status, view trip totals, or cancel eligible bookings.</p>
+    </div>
+    <a href="{{ url_for('vehicles') }}" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm self-start sm:self-auto">
+      + Book Another Vehicle
+    </a>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+  <!-- Status Filter Tabs -->
+  <div class="flex flex-wrap gap-2">
+    <a href="{{ url_for('my_bookings', status='All') }}" class="px-4 py-2 rounded-xl text-sm font-semibold border transition-colors {% if status_filter == 'All' %}bg-[#0f1e3d] text-white border-[#0f1e3d]{% else %}bg-white text-slate-700 border-slate-300 hover:border-orange-400{% endif %}">
+      All
+    </a>
+    {% for st in statuses %}
+      <a href="{{ url_for('my_bookings', status=st) }}" class="px-4 py-2 rounded-xl text-sm font-semibold border transition-colors {% if status_filter == st %}bg-[#0f1e3d] text-white border-[#0f1e3d]{% else %}bg-white text-slate-700 border-slate-300 hover:border-orange-400{% endif %}">
+        {{ st }}
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if bookings %}
+    <div class="space-y-4">
+      {% for b in bookings %}
+        <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="flex flex-col sm:flex-row gap-5 items-start">
+            <img
+              src="{{ url_for('static', filename='images/' + b.vehicle.image_filename) }}"
+              alt="{{ b.vehicle.name }}"
+              class="w-full sm:w-40 aspect-[16/10] object-cover rounded-xl bg-slate-100 shrink-0"
+            >
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-xs font-bold text-[#0f1e3d] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 tabular-nums">{{ b.booking_reference }}</span>
+                {% include "_status_badge.html" %}
+              </div>
+              <h2 class="text-xl font-bold text-[#0f1e3d]">{{ b.vehicle.name }}</h2>
+              <p class="text-sm text-slate-600">
+                Route: <span class="font-semibold text-slate-800">{{ b.pickup_location }}</span> &rarr; <span class="font-semibold text-slate-800">{{ b.destination }}</span>
+              </p>
+              <p class="text-sm text-slate-600 tabular-nums">
+                Dates: <span class="font-semibold text-slate-800">{{ b.pickup_date.strftime('%b %d, %Y') }}</span> to <span class="font-semibold text-slate-800">{{ b.return_date.strftime('%b %d, %Y') }}</span>
+                ({{ b.rental_days }} day{{ '' if b.rental_days == 1 else 's' }}) &bull;
+                Pickup Time: <span class="font-semibold text-slate-800">{{ b.pickup_time or '08:00' }}</span> &bull;
+                Passengers: <span class="font-semibold text-slate-800">{{ b.passenger_count or b.vehicle.passenger_capacity }}</span>
+              </p>
+              {% if b.driver and b.driver.driver_profile %}
+                <p class="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 inline-block mt-1">
+                  Assigned Driver: {{ b.driver.full_name }} ({{ b.driver.mobile }}) &bull; {{ b.driver.driver_profile.vehicle_name }} ({{ b.driver.driver_profile.vehicle_plate }})
+                </p>
+              {% elif b.status == 'No Drivers Available' %}
+                <p class="text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 inline-block mt-1">
+                  No drivers currently available for this category and pickup location.
+                </p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4 border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100 shrink-0">
+            <div class="lg:text-right">
+              <span class="block text-xs text-slate-500">Estimated Total</span>
+              <span class="text-2xl font-extrabold text-orange-600 tabular-nums">NPR {{ "{:,.0f}".format(b.total_price) }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <a href="{{ url_for('booking_detail', booking_id=b.id) }}" class="px-4 py-2 rounded-xl bg-[#0f1e3d] hover:bg-[#1a3161] text-white text-sm font-semibold">
+                View Details
+              </a>
+              {% if b.status in ('Pending', 'No Drivers Available', 'Approved', 'Confirmed', 'Accepted') and b.pickup_date.isoformat() >= today_iso %}
+                <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-sm font-semibold transition-colors cursor-pointer">
+                    Cancel
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+      <h2 class="text-xl font-bold text-[#0f1e3d]">No Bookings Found</h2>
+      <p class="text-slate-600 mt-2">
+        {% if status_filter != 'All' %}
+          No bookings currently have status "{{ status_filter }}".
+        {% else %}
+          You haven't booked a vehicle yet. Browse our fleet to get started!
+        {% endif %}
+      </p>
+      <a href="{{ url_for('vehicles') }}" class="inline-block mt-5 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+        Browse Vehicles
+      </a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

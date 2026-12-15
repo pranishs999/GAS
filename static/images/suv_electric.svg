@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Tata Nexon EV Prime Electric SUV">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f1e3d"/>
+      <stop offset="65%" stop-color="#1e3a6e"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <polygon points="0,330 140,210 290,300 440,180 610,295 800,220 800,350 0,350" fill="#162b52" opacity="0.75"/>
+  <polygon points="60,340 240,235 390,325 560,215 740,320 800,290 800,360 0,360" fill="#243f73" opacity="0.85"/>
+  <rect x="0" y="345" width="800" height="155" fill="#1e293b"/>
+  <rect x="0" y="345" width="800" height="6" fill="#f97316"/>
+  <line x1="40" y1="422" x2="160" y2="422" stroke="#f8fafc" stroke-width="6" stroke-dasharray="60 40" opacity="0.5"/>
+  <line x1="260" y1="422" x2="540" y2="422" stroke="#f8fafc" stroke-width="6" stroke-dasharray="60 40" opacity="0.5"/>
+  <line x1="620" y1="422" x2="760" y2="422" stroke="#f8fafc" stroke-width="6" stroke-dasharray="60 40" opacity="0.5"/>
+  <ellipse cx="400" cy="368" rx="260" ry="22" fill="#090d16" opacity="0.65"/>
+  <!-- Compact Electric SUV Silhouette -->
+  <path d="M165,305 L182,250 Q192,235 225,228 L315,195 Q340,186 385,186 L505,188 Q545,190 572,218 L618,248 Q645,254 648,278 L646,322 Q646,336 628,338 L175,338 Q160,336 160,318 Z" fill="url(#bodyGrad)" stroke="#0f1e3d" stroke-width="4"/>
+  <!-- Roof & Windows -->
+  <path d="M295,198 L498,198 Q525,200 548,225 L560,244 L268,244 Z" fill="#0f1e3d"/>
+  <path d="M304,205 L402,205 L402,240 L282,240 Z" fill="#38bdf8" opacity="0.8"/>
+  <path d="M412,205 L498,205 Q518,207 536,228 L545,240 L412,240 Z" fill="#38bdf8" opacity="0.8"/>
+  <!-- EV Accent Stripe -->
+  <path d="M195,288 L615,282" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+  <path d="M205,296 L605,290" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
+  <!-- Headlight & Taillight -->
+  <path d="M618,255 L645,260 L642,276 L615,272 Z" fill="#fef08a"/>
+  <path d="M164,262 L182,262 L180,282 L162,282 Z" fill="#ef4444"/>
+  <!-- Wheels -->
+  <circle cx="265" cy="336" r="46" fill="#0f172a"/>
+  <circle cx="265" cy="336" r="28" fill="#475569"/>
+  <circle cx="265" cy="336" r="12" fill="#f97316"/>
+  <circle cx="545" cy="336" r="46" fill="#0f172a"/>
+  <circle cx="545" cy="336" r="28" fill="#475569"/>
+  <circle cx="545" cy="336" r="12" fill="#f97316"/>
+  <!-- EV Badge -->
+  <rect x="44" y="38" width="136" height="36" rx="8" fill="#f97316"/>
+  <text x="112" y="61" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#ffffff">100% ELECTRIC</text>
+</svg>

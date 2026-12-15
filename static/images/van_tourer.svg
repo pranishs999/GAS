@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Force Traveller Village Tourer 12-Seater Van">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f1e3d"/>
+      <stop offset="70%" stop-color="#274782"/>
+      <stop offset="100%" stop-color="#ffedd5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky2)"/>
+  <circle cx="655" cy="115" r="42" fill="#f97316" opacity="0.85"/>
+  <polygon points="0,335 190,225 360,315 530,205 710,305 800,255 800,355 0,355" fill="#172c54"/>
+  <rect x="0" y="345" width="800" height="155" fill="#1e293b"/>
+  <rect x="0" y="345" width="800" height="6" fill="#f97316"/>
+  <ellipse cx="400" cy="368" rx="285" ry="22" fill="#090d16" opacity="0.65"/>
+  <!-- High-Roof Tourer Van Body -->
+  <path d="M135,326 L135,175 Q135,148 165,148 L545,148 Q585,148 612,188 L652,250 Q666,268 666,292 L664,328 Q664,340 642,340 L152,340 Q135,340 135,326 Z" fill="#f8fafc" stroke="#0f1e3d" stroke-width="4"/>
+  <!-- Windows -->
+  <rect x="160" y="172" width="102" height="66" rx="8" fill="#0f1e3d"/>
+  <rect x="276" y="172" width="102" height="66" rx="8" fill="#0f1e3d"/>
+  <rect x="392" y="172" width="102" height="66" rx="8" fill="#0f1e3d"/>
+  <path d="M508,172 L552,172 Q575,172 595,205 L614,238 L508,238 Z" fill="#38bdf8" opacity="0.85"/>
+  <!-- Livery Stripes -->
+  <rect x="137" y="258" width="522" height="14" fill="#0f1e3d"/>
+  <rect x="137" y="274" width="522" height="8" fill="#f97316"/>
+  <!-- Lights -->
+  <rect x="640" y="276" width="24" height="18" rx="4" fill="#fef08a"/>
+  <rect x="135" y="276" width="16" height="24" rx="3" fill="#ef4444"/>
+  <!-- Wheels -->
+  <circle cx="242" cy="340" r="46" fill="#0f172a"/>
+  <circle cx="242" cy="340" r="27" fill="#64748b"/>
+  <circle cx="242" cy="340" r="11" fill="#f97316"/>
+  <circle cx="552" cy="340" r="46" fill="#0f172a"/>
+  <circle cx="552" cy="340" r="27" fill="#64748b"/>
+  <circle cx="552" cy="340" r="11" fill="#f97316"/>
+  <rect x="44" y="38" width="154" height="36" rx="8" fill="#0f1e3d" stroke="#f97316" stroke-width="2"/>
+  <text x="121" y="61" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#ffffff">12-SEATER VAN</text>
+</svg>

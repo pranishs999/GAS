@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}About Us — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-14">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <p class="text-sm font-bold uppercase tracking-wider text-orange-400">About Us</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold mt-1">Garm Auto Sewa</h1>
+    <p class="text-xl text-slate-200 mt-3">Your Journey, Our Vehicles.</p>
+  </div>
+</section>
+
+<section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+  <div class="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-5">
+    <h2 class="text-2xl font-bold text-[#0f1e3d]">Why We Built Garm Auto Sewa</h2>
+    <p class="text-base text-slate-700 leading-relaxed">
+      Garm Auto Sewa is a functional vehicle rental and booking prototype developed for a student STEM project exhibition. Our goal is to demonstrate how clear digital workflows simplify regional transportation booking for families, schools, and local commuters.
+    </p>
+    <p class="text-base text-slate-700 leading-relaxed">
+      From everyday city hatchbacks and highway sedans to rugged 4x4 hill jeeps and group tourer vans, every vehicle listing presents transparent daily rental rates in NPR, passenger seating capacity, and real-time booking status updates.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h3 class="text-lg font-bold text-[#0f1e3d] mb-2">Clear &amp; Accessible</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Large readable text, clean forms, and straightforward status badges make the platform easy to understand for first-time users.
+      </p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h3 class="text-lg font-bold text-[#0f1e3d] mb-2">Accountable Workflow</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Every customer booking is stored securely in SQLite, checked for confirmed date conflicts, and verified by an administrator.
+      </p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h3 class="text-lg font-bold text-[#0f1e3d] mb-2">Reliable Stack</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Powered purely by Python, Flask, Jinja2 server-side rendering, Flask-Login authentication, and Tailwind CSS styling.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

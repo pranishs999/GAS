@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Manage Drivers — Admin | Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Administrator Dispatch</p>
+      <h1 class="text-3xl font-extrabold mt-1">Driver Management &amp; Approvals</h1>
+      <p class="text-slate-300 text-sm mt-1">Review driver registrations, verify vehicle and license details, and manage ride dispatch eligibility.</p>
+    </div>
+    <div class="flex flex-wrap gap-3 self-start sm:self-auto">
+      <a href="{{ url_for('admin_bookings') }}" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+        Manage Bookings
+      </a>
+      <a href="{{ url_for('admin_dashboard') }}" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm">
+        Back to Dashboard
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+  <!-- Approval Status Filter Pills -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap gap-2">
+      {% for st in ('All', 'Pending', 'Approved', 'Rejected') %}
+        <a
+          href="{{ url_for('admin_drivers', approval=st) }}"
+          class="px-4 py-2 rounded-xl text-sm font-semibold border transition-colors {% if approval_filter == st %}bg-[#0f1e3d] text-white border-[#0f1e3d]{% else %}bg-white text-slate-700 border-slate-300 hover:border-orange-400{% endif %}"
+        >
+          {{ st }}{% if st == 'All' %} Drivers{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+    <p class="text-sm text-slate-600">
+      Showing <strong class="text-[#0f1e3d] tabular-nums">{{ drivers|length }}</strong> driver{{ '' if drivers|length == 1 else 's' }}
+    </p>
+  </div>
+
+  {% if drivers %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 pr-4">Driver</th>
+              <th class="py-3 pr-4">License &amp; Vehicle</th>
+              <th class="py-3 pr-4">Service Location</th>
+              <th class="py-3 pr-4">Availability</th>
+              <th class="py-3 pr-4">Approval Status</th>
+              <th class="py-3 pr-4">Assigned Rides</th>
+              <th class="py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for d in drivers %}
+              {% set dp = d.driver_profile %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-4 pr-4 align-top whitespace-nowrap">
+                  <span class="font-bold text-[#0f1e3d] block">{{ d.full_name }}</span>
+                  <span class="text-xs text-slate-600 tabular-nums block mt-0.5">{{ d.mobile }}</span>
+                  <span class="text-xs text-slate-500 block">{{ d.email }}</span>
+                  <span class="text-xs text-slate-500 block mt-0.5">{{ d.address }}</span>
+                </td>
+                <td class="py-4 pr-4 align-top min-w-[200px]">
+                  <span class="font-semibold text-[#0f1e3d] block">{{ dp.vehicle_name }}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-[#0f1e3d] border border-slate-200 mt-1">
+                    {{ dp.vehicle_category }}
+                  </span>
+                  <span class="block text-xs text-slate-600 mt-1 tabular-nums">
+                    Plate: <strong>{{ dp.vehicle_plate }}</strong> &bull; {{ dp.passenger_capacity }} Seats
+                  </span>
+                  <span class="block text-xs text-slate-500 tabular-nums">
+                    License: {{ dp.license_number }} &bull; {{ dp.fuel_type }} / {{ dp.transmission }}
+                  </span>
+                </td>
+                <td class="py-4 pr-4 align-top text-slate-700 min-w-[180px] max-w-[240px]">
+                  <span class="block text-xs sm:text-sm font-medium">{{ dp.service_location_display }}</span>
+                </td>
+                <td class="py-4 pr-4 align-top whitespace-nowrap">
+                  {% if dp.is_online %}
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      Online
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">
+                      <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                      Offline
+                    </span>
+                  {% endif %}
+                </td>
+                <td class="py-4 pr-4 align-top whitespace-nowrap">
+                  {% if dp.approval_status == 'Approved' %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Approved</span>
+                  {% elif dp.approval_status == 'Rejected' %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">Rejected</span>
+                  {% else %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">Pending</span>
+                  {% endif %}
+                </td>
+                <td class="py-4 pr-4 align-top font-bold text-[#0f1e3d] tabular-nums whitespace-nowrap">
+                  {{ d.assigned_rides|length }}
+                </td>
+                <td class="py-4 align-top text-right whitespace-nowrap">
+                  <div class="inline-flex flex-wrap justify-end items-center gap-2">
+                    {% if dp.approval_status != 'Approved' %}
+                      <form method="post" action="{{ url_for('admin_driver_approve', driver_user_id=d.id) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                          Approve Driver
+                        </button>
+                      </form>
+                    {% endif %}
+                    {% if dp.approval_status != 'Rejected' %}
+                      <form method="post" action="{{ url_for('admin_driver_reject', driver_user_id=d.id) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+                          Reject
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+      <h2 class="text-xl font-bold text-[#0f1e3d]">No Drivers Found</h2>
+      <p class="text-slate-600 mt-2">No registered driver accounts match the selected approval filter.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

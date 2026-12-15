@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Register — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="max-w-xl mx-auto px-4 sm:px-6 py-12">
+  <div class="bg-white rounded-2xl border border-slate-200 p-7 sm:p-9 shadow-md">
+    <div class="mb-7">
+      <p class="text-sm font-bold uppercase tracking-wider text-orange-600">Customer Account</p>
+      <h1 class="text-3xl font-extrabold text-[#0f1e3d] mt-1">Create Your Account</h1>
+      <p class="text-slate-600 text-base mt-2">
+        Register once to submit vehicle booking requests and track approvals online.
+      </p>
+    </div>
+
+    <form method="post" action="{{ url_for('register') }}" class="space-y-4">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label for="full_name" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name *</label>
+        <input id="full_name" type="text" name="full_name" required value="{{ form_data.full_name }}" placeholder="e.g. Aarav Gurung" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address *</label>
+          <input id="email" type="email" name="email" required value="{{ form_data.email }}" placeholder="name@example.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+        <div>
+          <label for="mobile" class="block text-sm font-semibold text-slate-700 mb-1.5">Mobile Number *</label>
+          <input id="mobile" type="tel" name="mobile" required value="{{ form_data.mobile }}" placeholder="98XXXXXXXX" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+      </div>
+
+      <div>
+        <label for="address" class="block text-sm font-semibold text-slate-700 mb-1.5">Address *</label>
+        <input id="address" type="text" name="address" required value="{{ form_data.address }}" placeholder="Municipality, Ward / District" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password *</label>
+          <input id="password" type="password" name="password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+        <div>
+          <label for="confirm_password" class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm Password *</label>
+          <input id="confirm_password" type="password" name="confirm_password" required minlength="6" placeholder="Re-enter password" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+      </div>
+
+      <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition-colors cursor-pointer mt-2">
+        Create Customer Account
+      </button>
+    </form>
+
+    <p class="text-sm text-slate-600 text-center mt-6 pt-5 border-t border-slate-200">
+      Already have an account?
+      <a href="{{ url_for('login') }}" class="font-bold text-[#0f1e3d] hover:text-orange-600">Log in here</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

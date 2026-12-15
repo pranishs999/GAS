@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ title }} | Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="max-w-xl mx-auto px-4 sm:px-6 py-20 text-center">
+  <div class="bg-white rounded-2xl border border-slate-200 p-10 shadow-sm space-y-5">
+    <p class="text-5xl font-extrabold text-orange-500 tabular-nums">{{ code }}</p>
+    <h1 class="text-2xl font-bold text-[#0f1e3d]">{{ title }}</h1>
+    <p class="text-base text-slate-600">{{ message }}</p>
+    <div class="pt-2">
+      <a href="{{ url_for('home') }}" class="inline-block px-6 py-3 rounded-xl bg-[#0f1e3d] hover:bg-orange-500 text-white font-bold text-sm transition-colors">
+        Return Home
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Manage Vehicles — Admin | Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Administrator Fleet Control</p>
+      <h1 class="text-3xl font-extrabold mt-1">Manage Vehicles</h1>
+      <p class="text-slate-300 text-sm mt-1">Add new vehicles, update daily rental prices, or toggle availability.</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a href="{{ url_for('admin_vehicle_new') }}" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+        + Add New Vehicle
+      </a>
+      <a href="{{ url_for('admin_dashboard') }}" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm">
+        Back to Dashboard
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+          <tr>
+            <th class="py-4 px-5">Vehicle</th>
+            <th class="py-4 px-4">Category</th>
+            <th class="py-4 px-4">Plate</th>
+            <th class="py-4 px-4">Seats</th>
+            <th class="py-4 px-4">Price / Day</th>
+            <th class="py-4 px-4">Availability</th>
+            <th class="py-4 px-5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for v in vehicles %}
+            <tr class="{% if not v.is_active %}bg-slate-50/70 opacity-80{% endif %}">
+              <td class="py-4 px-5">
+                <div class="flex items-center gap-3.5">
+                  <img
+                    src="{{ url_for('static', filename='images/' + v.image_filename) }}"
+                    alt="{{ v.name }}"
+                    class="w-16 h-11 rounded-lg object-cover bg-slate-100 shrink-0"
+                  >
+                  <div>
+                    <p class="font-bold text-[#0f1e3d] text-base">{{ v.name }}</p>
+                    <p class="text-xs text-slate-500">{{ v.transmission }} &bull; {{ v.fuel_type }}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="py-4 px-4 font-semibold text-slate-700">{{ v.category }}</td>
+              <td class="py-4 px-4 font-medium text-slate-700 tabular-nums whitespace-nowrap">{{ v.plate_number }}</td>
+              <td class="py-4 px-4 font-semibold text-slate-700 tabular-nums">{{ v.passenger_capacity }}</td>
+              <td class="py-4 px-4 font-extrabold text-orange-600 tabular-nums whitespace-nowrap">NPR {{ "{:,.0f}".format(v.price_per_day) }}</td>
+              <td class="py-4 px-4">
+                {% if v.is_active %}
+                  <span class="inline-flex px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Active</span>
+                {% else %}
+                  <span class="inline-flex px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="py-4 px-5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <a href="{{ url_for('admin_vehicle_edit', vehicle_id=v.id) }}" class="px-3 py-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3161] text-white text-xs font-bold">
+                    Edit
+                  </a>
+                  <form method="post" action="{{ url_for('admin_vehicle_toggle', vehicle_id=v.id) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer">
+                      {{ 'Deactivate' if v.is_active else 'Activate' }}
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_vehicle_delete', vehicle_id=v.id) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold transition-colors cursor-pointer">
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

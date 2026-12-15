@@ -1,0 +1,633 @@
+{% extends "base.html" %}
+{% block title %}Browse Vehicles — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-12">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Vehicle Fleet</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold mt-1">Available Rental Vehicles</h1>
+    <p class="text-slate-300 mt-2 text-base max-w-2xl">
+      Filter by vehicle type, passenger seats, or daily price to find the best match for your trip.
+    </p>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+  <!-- Filter Bar -->
+  <form method="get" action="{{ url_for('vehicles') }}" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm mb-8 space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+      <div>
+        <label for="filter-q" class="block text-sm font-semibold text-slate-700 mb-1.5">Search</label>
+        <input
+          id="filter-q"
+          type="text"
+          name="q"
+          value="{{ filters.q }}"
+          placeholder="Model, fuel, keyword..."
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+        >
+      </div>
+
+      <div>
+        <label for="filter-cat" class="block text-sm font-semibold text-slate-700 mb-1.5">Category</label>
+        <select
+          id="filter-cat"
+          name="category"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+        >
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <label for="filter-cap" class="block text-sm font-semibold text-slate-700">Number of Passengers</label>
+          {% if filters.min_capacity %}
+            <a href="{{ url_for('vehicles', q=filters.q, category=filters.category, sort=filters.sort, loc_mode=filters.loc_mode, loc_province_id=filters.loc_province_id, loc_district_id=filters.loc_district_id, loc_local_level_id=filters.loc_local_level_id, loc_ward=filters.loc_ward, loc_text=filters.loc_text) }}" class="text-xs font-semibold text-orange-600 hover:text-orange-700 whitespace-nowrap">
+              Any Capacity
+            </a>
+          {% endif %}
+        </div>
+        <input
+          id="filter-cap"
+          type="number"
+          name="min_capacity"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          value="{{ filters.min_capacity }}"
+          placeholder="Any Capacity"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+        >
+      </div>
+
+      <div>
+        <label for="filter-sort" class="block text-sm font-semibold text-slate-700 mb-1.5">Sort By</label>
+        <select
+          id="filter-sort"
+          name="sort"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+        >
+          <option value="featured" {% if filters.sort == 'featured' %}selected{% endif %}>Recommended</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="capacity_desc" {% if filters.sort == 'capacity_desc' %}selected{% endif %}>Most Seats</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Location Filter (Directly below Number of Passengers / top filter row) -->
+    <div class="pt-4 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+      <div class="lg:col-span-9 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-sm font-semibold text-slate-700">Location</span>
+            <button
+              type="button"
+              id="btn-loc-all-nepal"
+              class="text-xs font-semibold text-orange-600 hover:text-orange-700 cursor-pointer"
+            >
+              All Nepal
+            </button>
+          </div>
+          <input type="hidden" name="loc_mode" id="loc_mode" value="{{ filters.loc_mode }}">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist" aria-label="Location filter mode">
+            <button
+              type="button"
+              id="loc_tab_hierarchy"
+              role="tab"
+              aria-selected="{{ 'true' if filters.loc_mode != 'manual' else 'false' }}"
+              class="px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer {% if filters.loc_mode != 'manual' %}bg-[#0f1e3d] text-white{% else %}text-slate-700 hover:bg-white{% endif %}"
+            >
+              Choose Location
+            </button>
+            <button
+              type="button"
+              id="loc_tab_manual"
+              role="tab"
+              aria-selected="{{ 'true' if filters.loc_mode == 'manual' else 'false' }}"
+              class="px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer {% if filters.loc_mode == 'manual' %}bg-orange-500 text-white{% else %}text-slate-700 hover:bg-white{% endif %}"
+            >
+              Enter Manually
+            </button>
+          </div>
+        </div>
+
+        <!-- Cascading Searchable Location Dropdowns -->
+        <div id="loc_hierarchy_panel" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" {% if filters.loc_mode == 'manual' %}hidden{% endif %}>
+          <input type="hidden" name="loc_province_id" id="loc_province_id" value="{{ filters.loc_province_id }}">
+          <input type="hidden" name="loc_district_id" id="loc_district_id" value="{{ filters.loc_district_id }}">
+          <input type="hidden" name="loc_local_level_id" id="loc_local_level_id" value="{{ filters.loc_local_level_id }}">
+          <input type="hidden" name="loc_ward" id="loc_ward" value="{{ filters.loc_ward }}">
+
+          <!-- Province -->
+          <div class="relative" id="loc_province_wrap">
+            <button
+              type="button"
+              id="loc_province_btn"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-left text-sm sm:text-base flex items-center justify-between gap-2 hover:border-[#0f1e3d] focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+            >
+              <span class="truncate text-slate-700" data-label>All Nepal (सबै नेपाल)</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="loc_province_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+              <div class="p-2 bg-slate-50 border-b border-slate-200">
+                <input type="text" data-search placeholder="Search Province..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+              </div>
+              <ul role="listbox" data-list class="max-h-56 overflow-y-auto divide-y divide-slate-100"></ul>
+            </div>
+          </div>
+
+          <!-- District -->
+          <div class="relative" id="loc_district_wrap">
+            <button
+              type="button"
+              id="loc_district_btn"
+              disabled
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-sm sm:text-base flex items-center justify-between gap-2 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+            >
+              <span class="truncate text-slate-400" data-label>All Districts</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="loc_district_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+              <div class="p-2 bg-slate-50 border-b border-slate-200">
+                <input type="text" data-search placeholder="Search District..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+              </div>
+              <ul role="listbox" data-list class="max-h-56 overflow-y-auto divide-y divide-slate-100"></ul>
+            </div>
+          </div>
+
+          <!-- Municipality / Rural Municipality -->
+          <div class="relative" id="loc_local_level_wrap">
+            <button
+              type="button"
+              id="loc_local_level_btn"
+              disabled
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-sm sm:text-base flex items-center justify-between gap-2 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+            >
+              <span class="truncate text-slate-400" data-label>All Municipalities</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="loc_local_level_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+              <div class="p-2 bg-slate-50 border-b border-slate-200">
+                <input type="text" data-search placeholder="Search Municipality..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+              </div>
+              <ul role="listbox" data-list class="max-h-56 overflow-y-auto divide-y divide-slate-100"></ul>
+            </div>
+          </div>
+
+          <!-- Optional Ward Number -->
+          <div class="relative" id="loc_ward_wrap">
+            <button
+              type="button"
+              id="loc_ward_btn"
+              disabled
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-sm sm:text-base flex items-center justify-between gap-2 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+            >
+              <span class="truncate text-slate-400" data-label>Ward (Optional)</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="loc_ward_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+              <div class="p-2 bg-slate-50 border-b border-slate-200">
+                <input type="text" data-search placeholder="Search Ward No..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+              </div>
+              <ul role="listbox" data-list class="max-h-56 overflow-y-auto divide-y divide-slate-100"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual Location Input -->
+        <div id="loc_manual_panel" {% if filters.loc_mode != 'manual' %}hidden{% endif %}>
+          <input
+            id="loc_text"
+            type="text"
+            name="loc_text"
+            value="{{ filters.loc_text }}"
+            placeholder="Type Province, District, Municipality, or Tole (e.g., Pokhara, Rupandehi, काठमाडौं) or leave empty for All Nepal"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+          >
+        </div>
+      </div>
+
+      <div class="lg:col-span-3 flex gap-2">
+        <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base transition-colors cursor-pointer">
+          Apply
+        </button>
+        <a href="{{ url_for('vehicles') }}" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-base transition-colors">
+          Reset
+        </a>
+      </div>
+    </div>
+  </form>
+
+  <!-- Result Count -->
+  <p class="text-sm font-semibold text-slate-600 mb-6 tabular-nums">
+    Showing {{ vehicles|length }} available vehicle{{ '' if vehicles|length == 1 else 's' }}{% if location_summary and location_summary != 'All Nepal' %} &bull; Location: <span class="text-[#0f1e3d]">{{ location_summary }}</span>{% endif %}
+  </p>
+
+  {% if vehicles %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+      {% for vehicle in vehicles %}
+        <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow flex flex-col">
+          <div class="relative bg-slate-100">
+            <img
+              src="{{ url_for('static', filename='images/' + vehicle.image_filename) }}"
+              alt="{{ vehicle.name }}"
+              class="w-full aspect-[16/10] object-cover"
+            >
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-[#0f1e3d]/90 text-white text-xs font-bold">
+              {{ vehicle.category }}
+            </span>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between gap-5">
+            <div>
+              <h2 class="text-xl font-bold text-[#0f1e3d]">{{ vehicle.name }}</h2>
+              <p class="text-sm text-slate-600 mt-2 line-clamp-2">{{ vehicle.description }}</p>
+
+              <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-700">
+                <div class="bg-slate-50 rounded-lg p-2 text-center">
+                  <span class="block text-slate-500 font-normal">Capacity</span>
+                  <span class="tabular-nums">{{ vehicle.passenger_capacity }} Seats</span>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2 text-center">
+                  <span class="block text-slate-500 font-normal">Gearbox</span>
+                  <span>{{ vehicle.transmission }}</span>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2 text-center">
+                  <span class="block text-slate-500 font-normal">Fuel</span>
+                  <span>{{ vehicle.fuel_type }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 pt-3 border-t border-slate-100">
+              <div>
+                <span class="block text-xs text-slate-500">Daily Rental Price</span>
+                <span class="text-xl font-extrabold text-orange-600 tabular-nums">NPR {{ "{:,.0f}".format(vehicle.price_per_day) }}</span>
+              </div>
+              <a href="{{ url_for('vehicle_detail', vehicle_id=vehicle.id) }}" class="px-4 py-2.5 rounded-xl bg-[#0f1e3d] hover:bg-orange-500 text-white text-sm font-bold whitespace-nowrap transition-colors">
+                View Details
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+      <h2 class="text-xl font-bold text-[#0f1e3d]">No Vehicles Matched Your Search</h2>
+      <p class="text-slate-600 mt-2">Try clearing filters or selecting a broader passenger capacity.</p>
+      <a href="{{ url_for('vehicles') }}" class="inline-block mt-5 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+        Show All Vehicles
+      </a>
+    </div>
+  {% endif %}
+</section>
+
+<script>
+  (function () {
+    const NEPAL_DATA = {{ nepal_locations|tojson }};
+    const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+    function toNepaliDigits(num) {
+      return String(num).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
+    }
+
+    const localLevelsById = new Map(NEPAL_DATA.localLevels.map((l) => [String(l.id), l]));
+    const controllers = [];
+
+    function closeAll(except) {
+      for (const c of controllers) {
+        if (c !== except) c.close();
+      }
+    }
+
+    document.addEventListener('click', (evt) => {
+      for (const c of controllers) {
+        if (!c.wrap.contains(evt.target)) c.close();
+      }
+    });
+    document.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Escape') closeAll(null);
+    });
+
+    function createFilterDropdown({ wrapId, hiddenId, btnId, panelId, defaultLabel, disabledLabel, onChange }) {
+      const wrap = document.getElementById(wrapId);
+      const hidden = document.getElementById(hiddenId);
+      const btn = document.getElementById(btnId);
+      const labelEl = btn.querySelector('[data-label]');
+      const panel = document.getElementById(panelId);
+      const searchInput = panel.querySelector('[data-search]');
+      const listEl = panel.querySelector('[data-list]');
+
+      let items = [];
+      let enabled = false;
+
+      function syncLabel() {
+        if (!enabled) {
+          btn.disabled = true;
+          btn.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-sm sm:text-base flex items-center justify-between gap-2 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500';
+          labelEl.className = 'truncate text-slate-400';
+          labelEl.textContent = disabledLabel;
+          return;
+        }
+        btn.disabled = false;
+        btn.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-left text-sm sm:text-base flex items-center justify-between gap-2 hover:border-[#0f1e3d] focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer';
+        const val = String(hidden.value || '');
+        const found = items.find((i) => String(i.value) === val);
+        if (found && val !== '') {
+          labelEl.className = 'truncate font-semibold text-[#0f1e3d]';
+          labelEl.textContent = found.displayText;
+        } else {
+          labelEl.className = 'truncate text-slate-700';
+          labelEl.textContent = defaultLabel;
+        }
+      }
+
+      function render(filterText) {
+        const q = (filterText || '').trim().toLowerCase();
+        listEl.replaceChildren();
+        const filtered = q ? items.filter((i) => i.searchText.includes(q)) : items;
+        if (filtered.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'px-3.5 py-2.5 text-sm text-slate-500 text-center';
+          li.textContent = 'No match found';
+          listEl.appendChild(li);
+          return;
+        }
+        const val = String(hidden.value || '');
+        for (const item of filtered) {
+          const li = document.createElement('li');
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.setAttribute('role', 'option');
+          const selected = String(item.value) === val;
+          opt.setAttribute('aria-selected', selected ? 'true' : 'false');
+          opt.className = selected
+            ? 'w-full text-left px-3.5 py-2.5 bg-orange-50 border-l-4 border-orange-500 cursor-pointer'
+            : 'w-full text-left px-3.5 py-2.5 hover:bg-orange-50 cursor-pointer';
+
+          const main = document.createElement('span');
+          main.className = 'block text-sm font-bold text-[#0f1e3d]';
+          main.textContent = item.primary;
+          opt.appendChild(main);
+
+          if (item.secondary) {
+            const sub = document.createElement('span');
+            sub.className = 'block text-xs text-slate-600';
+            sub.textContent = item.secondary;
+            opt.appendChild(sub);
+          }
+
+          opt.addEventListener('click', () => {
+            hidden.value = String(item.value);
+            syncLabel();
+            close();
+            if (onChange) onChange(item);
+          });
+          li.appendChild(opt);
+          listEl.appendChild(li);
+        }
+      }
+
+      function open() {
+        if (!enabled) return;
+        closeAll(ctrl);
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        searchInput.value = '';
+        render('');
+        setTimeout(() => searchInput.focus(), 10);
+      }
+
+      function close() {
+        panel.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      }
+
+      btn.addEventListener('click', () => (panel.hidden ? open() : close()));
+      searchInput.addEventListener('input', () => render(searchInput.value));
+
+      const ctrl = {
+        wrap,
+        hidden,
+        close,
+        setOptions(newItems, isEnabled, preserve) {
+          items = newItems;
+          enabled = isEnabled;
+          if (!preserve) {
+            hidden.value = '';
+          } else {
+            const exists = items.some((i) => String(i.value) === String(hidden.value));
+            if (!exists) hidden.value = '';
+          }
+          syncLabel();
+        },
+      };
+      controllers.push(ctrl);
+      syncLabel();
+      return ctrl;
+    }
+
+    const modeInput = document.getElementById('loc_mode');
+    const tabHierarchy = document.getElementById('loc_tab_hierarchy');
+    const tabManual = document.getElementById('loc_tab_manual');
+    const hierarchyPanel = document.getElementById('loc_hierarchy_panel');
+    const manualPanel = document.getElementById('loc_manual_panel');
+    const locTextEl = document.getElementById('loc_text');
+    const allNepalBtn = document.getElementById('btn-loc-all-nepal');
+
+    let provinceCtrl, districtCtrl, localLevelCtrl, wardCtrl;
+
+    function populateDistricts(provinceId, preserve) {
+      if (!provinceId) {
+        districtCtrl.setOptions([], false, false);
+        populateLocalLevels('', false);
+        return;
+      }
+      const list = [
+        {
+          value: '',
+          primary: 'All Districts',
+          secondary: 'सबै जिल्ला',
+          displayText: 'All Districts',
+          searchText: 'all districts सबै जिल्ला',
+        },
+        ...NEPAL_DATA.districts
+          .filter((d) => String(d.pid) === String(provinceId))
+          .map((d) => ({
+            value: d.id,
+            primary: d.en,
+            secondary: d.ne,
+            displayText: `${d.en} (${d.ne})`,
+            searchText: `${d.en} ${d.ne}`.toLowerCase(),
+          })),
+      ];
+      districtCtrl.setOptions(list, true, preserve);
+      populateLocalLevels(districtCtrl.hidden.value, preserve);
+    }
+
+    function populateLocalLevels(districtId, preserve) {
+      if (!districtId) {
+        localLevelCtrl.setOptions([], false, false);
+        populateWards('', false);
+        return;
+      }
+      const list = [
+        {
+          value: '',
+          primary: 'All Municipalities / Rural Municipalities',
+          secondary: 'सबै स्थानीय तह',
+          displayText: 'All Municipalities',
+          searchText: 'all municipalities सबै स्थानीय तह',
+        },
+        ...NEPAL_DATA.localLevels
+          .filter((l) => String(l.did) === String(districtId))
+          .map((l) => ({
+            value: l.id,
+            primary: l.en,
+            secondary: `${l.ne} • ${l.w} Wards`,
+            displayText: `${l.en} (${l.ne})`,
+            searchText: `${l.en} ${l.ne} ${l.ten} ${l.tne}`.toLowerCase(),
+          })),
+      ];
+      localLevelCtrl.setOptions(list, true, preserve);
+      populateWards(localLevelCtrl.hidden.value, preserve);
+    }
+
+    function populateWards(localLevelId, preserve) {
+      const ll = localLevelsById.get(String(localLevelId));
+      if (!ll) {
+        wardCtrl.setOptions([], false, false);
+        return;
+      }
+      const list = [
+        {
+          value: '',
+          primary: 'All Wards (Optional)',
+          secondary: 'सबै वडा',
+          displayText: 'All Wards',
+          searchText: 'all wards optional सबै वडा',
+        },
+      ];
+      for (let w = 1; w <= ll.w; w += 1) {
+        const neW = toNepaliDigits(w);
+        list.push({
+          value: w,
+          primary: `Ward ${w}`,
+          secondary: `वडा नं. ${neW}`,
+          displayText: `Ward ${w} (वडा ${neW})`,
+          searchText: `${w} ward ${w} ${neW} वडा ${neW}`,
+        });
+      }
+      wardCtrl.setOptions(list, true, preserve);
+    }
+
+    provinceCtrl = createFilterDropdown({
+      wrapId: 'loc_province_wrap',
+      hiddenId: 'loc_province_id',
+      btnId: 'loc_province_btn',
+      panelId: 'loc_province_panel',
+      defaultLabel: 'All Nepal (सबै नेपाल)',
+      disabledLabel: 'All Nepal',
+      onChange: (item) => populateDistricts(item.value, false),
+    });
+
+    districtCtrl = createFilterDropdown({
+      wrapId: 'loc_district_wrap',
+      hiddenId: 'loc_district_id',
+      btnId: 'loc_district_btn',
+      panelId: 'loc_district_panel',
+      defaultLabel: 'All Districts',
+      disabledLabel: 'Select Province first',
+      onChange: (item) => populateLocalLevels(item.value, false),
+    });
+
+    localLevelCtrl = createFilterDropdown({
+      wrapId: 'loc_local_level_wrap',
+      hiddenId: 'loc_local_level_id',
+      btnId: 'loc_local_level_btn',
+      panelId: 'loc_local_level_panel',
+      defaultLabel: 'All Municipalities',
+      disabledLabel: 'Select District first',
+      onChange: (item) => populateWards(item.value, false),
+    });
+
+    wardCtrl = createFilterDropdown({
+      wrapId: 'loc_ward_wrap',
+      hiddenId: 'loc_ward',
+      btnId: 'loc_ward_btn',
+      panelId: 'loc_ward_panel',
+      defaultLabel: 'Ward (Optional)',
+      disabledLabel: 'Ward (Optional)',
+    });
+
+    const provinceItems = [
+      {
+        value: '',
+        primary: 'All Nepal',
+        secondary: 'सबै नेपाल (All 7 Provinces)',
+        displayText: 'All Nepal (सबै नेपाल)',
+        searchText: 'all nepal सबै नेपाल',
+      },
+      ...NEPAL_DATA.provinces.map((p) => ({
+        value: p.id,
+        primary: `${p.id}. ${p.en}`,
+        secondary: p.ne,
+        displayText: `${p.en} (${p.ne})`,
+        searchText: `${p.id} ${p.en} ${p.ne}`.toLowerCase(),
+      })),
+    ];
+    provinceCtrl.setOptions(provinceItems, true, true);
+    populateDistricts(provinceCtrl.hidden.value, true);
+
+    function setLocMode(mode) {
+      const isManual = mode === 'manual';
+      modeInput.value = isManual ? 'manual' : 'hierarchy';
+      hierarchyPanel.hidden = isManual;
+      manualPanel.hidden = !isManual;
+      tabHierarchy.setAttribute('aria-selected', isManual ? 'false' : 'true');
+      tabManual.setAttribute('aria-selected', isManual ? 'true' : 'false');
+      tabHierarchy.className = !isManual
+        ? 'px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer bg-[#0f1e3d] text-white'
+        : 'px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer text-slate-700 hover:bg-white';
+      tabManual.className = isManual
+        ? 'px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer bg-orange-500 text-white'
+        : 'px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer text-slate-700 hover:bg-white';
+      closeAll(null);
+    }
+
+    tabHierarchy.addEventListener('click', () => setLocMode('hierarchy'));
+    tabManual.addEventListener('click', () => setLocMode('manual'));
+
+    allNepalBtn.addEventListener('click', () => {
+      provinceCtrl.hidden.value = '';
+      provinceCtrl.setOptions(provinceItems, true, false);
+      populateDistricts('', false);
+      locTextEl.value = '';
+      setLocMode('hierarchy');
+    });
+
+    setLocMode(modeInput.value);
+  })();
+</script>
+{% endblock %}

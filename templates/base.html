@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Garm Auto Sewa — Your Journey, Our Vehicles.{% endblock %}</title>
+  <meta name="description" content="Garm Auto Sewa — Simple, reliable online vehicle rental and booking platform. Your Journey, Our Vehicles.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900 antialiased selection:bg-orange-500 selection:text-white">
+
+  <!-- Google Maps Quota Notice Banner (hidden unless quota/auth failure occurs) -->
+  <div id="gmp-quota-banner" hidden class="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+    <span>
+      Google Maps Platform quota reached. If you are the app owner, visit
+      <a
+        href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="underline font-semibold text-amber-950 hover:text-amber-800"
+      >
+        maps developer site
+      </a>
+      for instructions to update your account. You can still type your pickup location and destination manually.
+    </span>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-[#0f1e3d] text-white border-b border-white/10 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20 gap-4">
+
+        <!-- Brand -->
+        <a href="{{ url_for('home') }}" class="flex items-center gap-3 shrink-0 group">
+          <div class="w-11 h-11 rounded-xl bg-orange-500 flex items-center justify-center shadow-sm group-hover:bg-orange-600 transition-colors">
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM3 11l1.8-4.5A2 2 0 0 1 6.66 5h10.68a2 2 0 0 1 1.86 1.5L21 11v5a1 1 0 0 1-1 1h-1m-14 0H4a1 1 0 0 1-1-1v-5Zm1.5 0h15" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <span class="block text-lg sm:text-xl font-bold tracking-tight text-white">Garm Auto Sewa</span>
+            <span class="block text-xs text-orange-300 font-medium">Your Journey, Our Vehicles.</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+          <a href="{{ url_for('home') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'home' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+            Home
+          </a>
+          <a href="{{ url_for('vehicles') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint in ('vehicles', 'vehicle_detail') %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+            Vehicles
+          </a>
+          <a href="{{ url_for('about') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'about' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+            About Us
+          </a>
+          <a href="{{ url_for('contact') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'contact' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+            Contact
+          </a>
+
+          {% if current_user.is_authenticated %}
+            {% if current_user.is_admin %}
+              <a href="{{ url_for('admin_dashboard') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'admin_dashboard' %}bg-orange-500 text-white{% else %}text-orange-300 hover:bg-white/10{% endif %}">
+                Admin Dashboard
+              </a>
+              <a href="{{ url_for('admin_drivers') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'admin_drivers' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+                Drivers
+              </a>
+              <a href="{{ url_for('admin_vehicles') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint in ('admin_vehicles', 'admin_vehicle_new', 'admin_vehicle_edit') %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+                Vehicles
+              </a>
+              <a href="{{ url_for('admin_bookings') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'admin_bookings' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+                Bookings
+              </a>
+            {% elif current_user.is_driver %}
+              <a href="{{ url_for('driver_dashboard') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'driver_dashboard' %}bg-orange-500 text-white{% else %}text-orange-300 hover:bg-white/10{% endif %}">
+                Driver Dashboard
+              </a>
+              <a href="{{ url_for('driver_profile') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'driver_profile' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+                Driver Profile
+              </a>
+            {% else %}
+              <a href="{{ url_for('dashboard') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint == 'dashboard' %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+                Dashboard
+              </a>
+              <a href="{{ url_for('my_bookings') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors {% if request.endpoint in ('my_bookings', 'booking_detail') %}bg-white/15 text-orange-300{% else %}text-slate-100 hover:bg-white/10{% endif %}">
+                My Bookings
+              </a>
+            {% endif %}
+          {% endif %}
+        </nav>
+
+        <!-- Desktop Auth Actions -->
+        <div class="hidden lg:flex items-center gap-3 shrink-0">
+          {% if current_user.is_authenticated %}
+            <span class="text-xs font-medium text-slate-300 max-w-[160px] truncate">
+              {{ current_user.full_name }}
+            </span>
+            <form method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-orange-500 text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer">
+                Logout
+              </button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('driver_login') }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-orange-300 hover:bg-white/10 whitespace-nowrap transition-colors">
+              Driver Portal
+            </a>
+            <a href="{{ url_for('login') }}" class="px-4 py-2 rounded-lg text-sm font-semibold text-white border border-white/25 hover:bg-white/10 whitespace-nowrap transition-colors">
+              Login
+            </a>
+            <a href="{{ url_for('register') }}" class="px-4 py-2 rounded-lg text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white whitespace-nowrap shadow-sm transition-colors">
+              Register
+            </a>
+          {% endif %}
+        </div>
+
+        <!-- Mobile Pure-HTML Menu (Zero JS) -->
+        <details class="lg:hidden relative">
+          <summary class="list-none cursor-pointer px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white flex items-center gap-2 select-none">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>Menu</span>
+          </summary>
+          <div class="absolute right-0 mt-3 w-64 rounded-2xl bg-[#0f1e3d] border border-white/15 shadow-2xl p-3 space-y-1 z-50">
+            <a href="{{ url_for('home') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Home</a>
+            <a href="{{ url_for('vehicles') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Vehicles</a>
+            <a href="{{ url_for('about') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">About Us</a>
+            <a href="{{ url_for('contact') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Contact</a>
+            <div class="border-t border-white/10 my-2"></div>
+            {% if current_user.is_authenticated %}
+              {% if current_user.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-orange-300 hover:bg-white/10">Admin Dashboard</a>
+                <a href="{{ url_for('admin_drivers') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Manage Drivers</a>
+                <a href="{{ url_for('admin_vehicles') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Manage Vehicles</a>
+                <a href="{{ url_for('admin_bookings') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Manage Bookings</a>
+              {% elif current_user.is_driver %}
+                <a href="{{ url_for('driver_dashboard') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-orange-300 hover:bg-white/10">Driver Dashboard</a>
+                <a href="{{ url_for('driver_profile') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Driver Profile &amp; Vehicle</a>
+              {% else %}
+                <a href="{{ url_for('dashboard') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-orange-300 hover:bg-white/10">Customer Dashboard</a>
+                <a href="{{ url_for('my_bookings') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">My Bookings</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('logout') }}" class="pt-1">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white cursor-pointer">
+                  Logout ({{ current_user.full_name }})
+                </button>
+              </form>
+            {% else %}
+              <a href="{{ url_for('login') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/10">Customer Login</a>
+              <a href="{{ url_for('register') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold bg-orange-500 text-white hover:bg-orange-600 text-center">Customer Register</a>
+              <a href="{{ url_for('driver_login') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-orange-300 hover:bg-white/10">Driver Login</a>
+              <a href="{{ url_for('driver_register') }}" class="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-white border border-white/20 hover:bg-white/10 text-center">Driver Register</a>
+            {% endif %}
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-3" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          {% if category == 'success' %}
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm">
+              <span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold">&#10003;</span>
+              <p class="text-base font-medium">{{ message }}</p>
+            </div>
+          {% elif category == 'error' %}
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 shadow-sm">
+              <span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white text-xs font-bold">!</span>
+              <p class="text-base font-medium">{{ message }}</p>
+            </div>
+          {% else %}
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 shadow-sm">
+              <span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">i</span>
+              <p class="text-base font-medium">{{ message }}</p>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Page Main Content -->
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-[#0f1e3d] text-slate-300 mt-16 border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+        <div>
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center">
+              <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM3 11l1.8-4.5A2 2 0 0 1 6.66 5h10.68a2 2 0 0 1 1.86 1.5L21 11v5a1 1 0 0 1-1 1h-1m-14 0H4a1 1 0 0 1-1-1v-5Zm1.5 0h15" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-white">Garm Auto Sewa</h2>
+              <p class="text-xs text-orange-300">Your Journey, Our Vehicles.</p>
+            </div>
+          </div>
+          <p class="text-sm leading-relaxed text-slate-300">
+            Student STEM Exhibition Vehicle Rental &amp; Booking Prototype. Designed for clear navigation, transparent daily rates, and reliable booking verification.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white mb-4">Quick Links</h3>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="{{ url_for('home') }}" class="hover:text-orange-300 transition-colors">Home</a></li>
+            <li><a href="{{ url_for('vehicles') }}" class="hover:text-orange-300 transition-colors">Browse Fleet</a></li>
+            <li><a href="{{ url_for('about') }}" class="hover:text-orange-300 transition-colors">About Us</a></li>
+            <li><a href="{{ url_for('contact') }}" class="hover:text-orange-300 transition-colors">Contact Desk</a></li>
+            {% if not current_user.is_authenticated %}
+              <li><a href="{{ url_for('register') }}" class="hover:text-orange-300 transition-colors">Customer Registration</a></li>
+              <li><a href="{{ url_for('driver_register') }}" class="hover:text-orange-300 transition-colors">Driver Registration</a></li>
+              <li><a href="{{ url_for('login') }}" class="hover:text-orange-300 transition-colors">Account Login</a></li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white mb-4">Dispatch Office</h3>
+          <ul class="space-y-2.5 text-sm">
+            <li>Putalisadak, Kathmandu, Nepal</li>
+            <li>Phone: <span class="font-semibold text-white tabular-nums">+977-01-5550199</span></li>
+            <li>Mobile: <span class="font-semibold text-white tabular-nums">+977-9800000001</span></li>
+            <li>Email: <span class="text-white">support@garmautosewa.edu.np</span></li>
+            <li>Hours: Daily, 6:00 AM – 8:00 PM</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="border-t border-white/10 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <p>&copy; {{ current_year }} Garm Auto Sewa. STEM Project Exhibition Prototype.</p>
+        <p>Built with Flask, Jinja2, SQLite &amp; Tailwind CSS.</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Customer Portal</p>
+      <h1 class="text-3xl font-extrabold mt-1">Welcome, {{ current_user.full_name }}</h1>
+      <p class="text-slate-300 text-sm mt-1">Manage your rental requests and review booking updates.</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a href="{{ url_for('vehicles') }}" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition-colors">
+        Browse Vehicles
+      </a>
+      <a href="{{ url_for('my_bookings') }}" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition-colors">
+        View All Bookings
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+  <!-- Summary Stats -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <p class="text-sm font-semibold text-slate-500">Total Bookings</p>
+      <p class="text-4xl font-extrabold text-[#0f1e3d] mt-2 tabular-nums">{{ stats.total }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-amber-200 p-6 shadow-sm">
+      <p class="text-sm font-semibold text-amber-700">Pending Approval</p>
+      <p class="text-4xl font-extrabold text-amber-600 mt-2 tabular-nums">{{ stats.pending }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-emerald-200 p-6 shadow-sm">
+      <p class="text-sm font-semibold text-emerald-700">Approved Bookings</p>
+      <p class="text-4xl font-extrabold text-emerald-600 mt-2 tabular-nums">{{ stats.approved }}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Recent Bookings -->
+    <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-xl font-bold text-[#0f1e3d]">Recent Bookings</h2>
+        <a href="{{ url_for('my_bookings') }}" class="text-sm font-bold text-orange-600 hover:text-orange-700">See All &rarr;</a>
+      </div>
+
+      {% if recent_bookings %}
+        <div class="space-y-4">
+          {% for b in recent_bookings %}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="text-xs font-bold text-[#0f1e3d] bg-white px-2.5 py-1 rounded-md border border-slate-200 tabular-nums">{{ b.booking_reference }}</span>
+                  {% include "_status_badge.html" %}
+                </div>
+                <p class="text-lg font-bold text-[#0f1e3d] mt-1">{{ b.vehicle.name }}</p>
+                <p class="text-sm text-slate-600 tabular-nums">
+                  {{ b.pickup_location }} &rarr; {{ b.destination }} &bull;
+                  {{ b.pickup_date.strftime('%b %d') }} – {{ b.return_date.strftime('%b %d, %Y') }} ({{ b.pickup_time or '08:00' }}) &bull;
+                  {{ b.passenger_count or b.vehicle.passenger_capacity }} Passengers
+                </p>
+                {% if b.driver and b.driver.driver_profile %}
+                  <p class="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 inline-block mt-1">
+                    Driver Assigned: {{ b.driver.full_name }} ({{ b.driver.mobile }}) &bull; {{ b.driver.driver_profile.vehicle_name }} [{{ b.driver.driver_profile.vehicle_plate }}]
+                  </p>
+                {% elif b.status == 'No Drivers Available' %}
+                  <p class="text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 inline-block mt-1">
+                    No drivers currently available for this request.
+                  </p>
+                {% endif %}
+              </div>
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                <p class="text-lg font-extrabold text-orange-600 tabular-nums">NPR {{ "{:,.0f}".format(b.total_price) }}</p>
+                <a href="{{ url_for('booking_detail', booking_id=b.id) }}" class="px-3.5 py-1.5 rounded-lg bg-[#0f1e3d] hover:bg-orange-500 text-white text-xs font-bold transition-colors">
+                  View Details
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center py-10">
+          <p class="text-slate-600 mb-4">You have not submitted any vehicle booking requests yet.</p>
+          <a href="{{ url_for('vehicles') }}" class="inline-block px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+            Browse Available Vehicles
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Customer Profile -->
+    <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h2 class="text-xl font-bold text-[#0f1e3d] mb-4">My Profile</h2>
+      <dl class="space-y-3.5 text-sm">
+        <div>
+          <dt class="text-xs font-semibold uppercase text-slate-500">Full Name</dt>
+          <dd class="text-base font-semibold text-[#0f1e3d] mt-0.5">{{ current_user.full_name }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold uppercase text-slate-500">Email</dt>
+          <dd class="text-base font-medium text-slate-800 mt-0.5">{{ current_user.email }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold uppercase text-slate-500">Mobile Number</dt>
+          <dd class="text-base font-semibold text-slate-800 mt-0.5 tabular-nums">{{ current_user.mobile }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold uppercase text-slate-500">Address</dt>
+          <dd class="text-base font-medium text-slate-800 mt-0.5">{{ current_user.address }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold uppercase text-slate-500">Member Since</dt>
+          <dd class="text-sm font-medium text-slate-600 mt-0.5 tabular-nums">{{ current_user.created_at.strftime('%B %d, %Y') }}</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+{% endblock %}

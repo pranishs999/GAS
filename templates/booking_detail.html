@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ booking.booking_reference }} — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <a
+      href="{% if current_user.is_admin %}{{ url_for('admin_bookings') }}{% elif current_user.is_driver %}{{ url_for('driver_dashboard') }}{% else %}{{ url_for('my_bookings') }}{% endif %}"
+      class="text-sm font-semibold text-[#0f1e3d] hover:text-orange-600"
+    >
+      &larr; Back to Bookings
+    </a>
+    {% with b = booking %}
+      {% include "_status_badge.html" %}
+    {% endwith %}
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-md">
+    <div class="bg-[#0f1e3d] text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-orange-300 font-bold">Booking Reference</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold mt-1 tabular-nums">{{ booking.booking_reference }}</h1>
+        <p class="text-xs text-slate-300 mt-1 tabular-nums">Submitted on {{ booking.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+      </div>
+      <div class="sm:text-right">
+        <p class="text-xs text-slate-300">Total Rental Estimate</p>
+        <p class="text-3xl font-extrabold text-orange-400 tabular-nums">NPR {{ "{:,.0f}".format(booking.total_price) }}</p>
+      </div>
+    </div>
+
+    <div class="p-6 sm:p-8 space-y-8">
+      <!-- No Drivers Available Notice -->
+      {% if booking.status == 'No Drivers Available' %}
+        <div class="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 space-y-1">
+          <h2 class="text-base font-bold">No drivers currently available</h2>
+          <p class="text-sm text-rose-900">
+            No eligible online drivers were found for <strong>{{ booking.vehicle.category }}</strong> at your pickup location right now. An administrator may still assign a driver manually, or you can cancel and try another vehicle category.
+          </p>
+        </div>
+      {% endif %}
+
+      <!-- Assigned Driver Details & Notification (Visible after Driver Acceptance / Assignment) -->
+      {% if booking.driver and booking.driver.driver_profile %}
+        {% set dp = booking.driver.driver_profile %}
+        <div class="p-5 sm:p-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Driver Assigned Notification</p>
+              <h2 class="text-xl font-extrabold text-[#0f1e3d] mt-0.5">
+                {% if booking.status == 'Accepted' %}
+                  Driver Accepted Your Ride!
+                {% elif booking.status == 'Arrived' %}
+                  Your Driver Has Arrived at Pickup
+                {% elif booking.status == 'Started' %}
+                  Your Ride Is Currently In Progress
+                {% elif booking.status == 'Completed' %}
+                  Ride Completed Successfully
+                {% else %}
+                  Assigned Driver Information
+                {% endif %}
+              </h2>
+            </div>
+            {% with b = booking %}
+              {% include "_status_badge.html" %}
+            {% endwith %}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white rounded-xl p-4 border border-emerald-200 text-sm">
+            <div>
+              <span class="block text-xs font-semibold uppercase text-slate-500">Driver Name</span>
+              <strong class="text-base text-[#0f1e3d] block mt-0.5">{{ booking.driver.full_name }}</strong>
+            </div>
+            <div>
+              <span class="block text-xs font-semibold uppercase text-slate-500">Contact Number</span>
+              <strong class="text-base text-orange-600 tabular-nums block mt-0.5">{{ booking.driver.mobile }}</strong>
+            </div>
+            <div>
+              <span class="block text-xs font-semibold uppercase text-slate-500">Assigned Vehicle</span>
+              <strong class="text-sm text-[#0f1e3d] block mt-0.5">{{ dp.vehicle_name }} ({{ dp.vehicle_category }})</strong>
+              <span class="text-xs text-slate-600 tabular-nums">Plate: {{ dp.vehicle_plate }} &bull; {{ dp.passenger_capacity }} Seats</span>
+            </div>
+          </div>
+
+          <!-- Ride Progress Tracker -->
+          {% if booking.status in ('Accepted', 'Arrived', 'Started', 'Completed') %}
+            {% set step_order = {'Accepted': 1, 'Arrived': 2, 'Started': 3, 'Completed': 4} %}
+            {% set cur_step = step_order.get(booking.status, 1) %}
+            <div class="grid grid-cols-4 gap-2 pt-1 text-center text-xs font-bold">
+              {% for idx, label in [(1, 'Accepted'), (2, 'Arrived'), (3, 'Started'), (4, 'Completed')] %}
+                <div class="px-2 py-2 rounded-lg border {% if cur_step >= idx %}bg-[#0f1e3d] text-white border-[#0f1e3d]{% else %}bg-white text-slate-400 border-slate-200{% endif %}">
+                  {{ label }}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <!-- Vehicle Summary -->
+      <div class="flex flex-col sm:flex-row gap-5 items-start pb-6 border-b border-slate-200">
+        <img
+          src="{{ url_for('static', filename='images/' + booking.vehicle.image_filename) }}"
+          alt="{{ booking.vehicle.name }}"
+          class="w-full sm:w-48 aspect-[16/10] object-cover rounded-xl bg-slate-100"
+        >
+        <div>
+          <span class="text-xs font-bold uppercase text-orange-600">{{ booking.vehicle.category }}</span>
+          <h2 class="text-2xl font-bold text-[#0f1e3d] mt-0.5">{{ booking.vehicle.name }}</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            {{ booking.vehicle.passenger_capacity }} Seats &bull; {{ booking.vehicle.transmission }} &bull; {{ booking.vehicle.fuel_type }}
+          </p>
+          <p class="text-sm font-semibold text-slate-700 mt-1 tabular-nums">Plate: {{ booking.vehicle.plate_number }}</p>
+        </div>
+      </div>
+
+      <!-- Trip & Pricing Breakdown -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-[#0f1e3d]">Trip Itinerary</h3>
+          <div class="text-sm space-y-3">
+            <div class="bg-white rounded-lg border border-slate-200 p-3 space-y-1">
+              <span class="text-xs font-bold uppercase text-[#0f1e3d] block">Pickup Location</span>
+              <strong class="text-slate-900 block">{{ booking.pickup_location }}</strong>
+              {% if booking.pickup_province %}
+                <p class="text-xs text-slate-600">
+                  Province: {{ booking.pickup_province }} &bull;
+                  District: {{ booking.pickup_district }}<br>
+                  Local Level: {{ booking.pickup_local_level }} &bull;
+                  Ward {{ booking.pickup_ward }} &bull;
+                  Tole: {{ booking.pickup_tole }}
+                </p>
+              {% endif %}
+              {% if booking.pickup_lat is not none and booking.pickup_lng is not none %}
+                <span class="block text-xs text-slate-500 tabular-nums">GPS Pin: {{ "%.5f"|format(booking.pickup_lat) }}, {{ "%.5f"|format(booking.pickup_lng) }}</span>
+              {% endif %}
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 p-3 space-y-1">
+              <span class="text-xs font-bold uppercase text-orange-600 block">Destination</span>
+              <strong class="text-slate-900 block">{{ booking.destination }}</strong>
+              {% if booking.destination_province %}
+                <p class="text-xs text-slate-600">
+                  Province: {{ booking.destination_province }} &bull;
+                  District: {{ booking.destination_district }}<br>
+                  Local Level: {{ booking.destination_local_level }} &bull;
+                  Ward {{ booking.destination_ward }} &bull;
+                  Tole: {{ booking.destination_tole }}
+                </p>
+              {% endif %}
+              {% if booking.destination_lat is not none and booking.destination_lng is not none %}
+                <span class="block text-xs text-slate-500 tabular-nums">GPS Pin: {{ "%.5f"|format(booking.destination_lat) }}, {{ "%.5f"|format(booking.destination_lng) }}</span>
+              {% endif %}
+            </div>
+            <p class="tabular-nums"><span class="text-slate-500">Booking Date:</span> <strong class="text-slate-900">{{ booking.created_at.strftime('%B %d, %Y') }}</strong></p>
+            <p class="tabular-nums"><span class="text-slate-500">Pickup Date &amp; Time:</span> <strong class="text-slate-900">{{ booking.pickup_date.strftime('%B %d, %Y') }} at {{ booking.pickup_time or '08:00' }}</strong></p>
+            <p class="tabular-nums"><span class="text-slate-500">Return Date:</span> <strong class="text-slate-900">{{ booking.return_date.strftime('%B %d, %Y') }}</strong></p>
+            <p class="tabular-nums"><span class="text-slate-500">Passengers:</span> <strong class="text-slate-900">{{ booking.passenger_count or booking.vehicle.passenger_capacity }} Person{{ '' if (booking.passenger_count or booking.vehicle.passenger_capacity) == 1 else 's' }}</strong></p>
+            {% if booking.notes %}
+              <p><span class="text-slate-500">Notes:</span> <span class="text-slate-800">{{ booking.notes }}</span></p>
+            {% endif %}
+            {% if booking.pickup_lat is not none and booking.pickup_lng is not none and booking.destination_lat is not none and booking.destination_lng is not none %}
+              <p class="pt-1">
+                <a
+                  href="https://www.google.com/maps/dir/?api=1&origin={{ booking.pickup_lat }},{{ booking.pickup_lng }}&destination={{ booking.destination_lat }},{{ booking.destination_lng }}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 hover:text-orange-700 underline"
+                >
+                  View Route on Google Maps &rarr;
+                </a>
+              </p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-[#0f1e3d]">Customer &amp; Fare</h3>
+          <div class="text-sm space-y-2">
+            {% if is_pending_dispatch_driver %}
+              <p><span class="text-slate-500">Customer:</span> <strong class="text-slate-900">{{ mask_customer_name(booking.customer.full_name) }}</strong></p>
+              <p><span class="text-slate-500">Contact:</span> <span class="text-xs font-semibold text-amber-700">Protected until you accept the ride</span></p>
+            {% else %}
+              <p><span class="text-slate-500">Customer:</span> <strong class="text-slate-900">{{ booking.customer.full_name }}</strong></p>
+              <p class="tabular-nums"><span class="text-slate-500">Mobile:</span> <strong class="text-slate-900">{{ booking.customer.mobile }}</strong></p>
+            {% endif %}
+            <p class="tabular-nums"><span class="text-slate-500">Daily Rate:</span> <strong class="text-slate-900">NPR {{ "{:,.0f}".format(booking.vehicle.price_per_day) }}</strong></p>
+            <p class="tabular-nums"><span class="text-slate-500">Duration:</span> <strong class="text-slate-900">{{ booking.rental_days }} day{{ '' if booking.rental_days == 1 else 's' }}</strong></p>
+            <p class="pt-2 border-t border-slate-200 text-base tabular-nums"><span class="text-slate-700 font-semibold">Total Price:</span> <strong class="text-orange-600">NPR {{ "{:,.0f}".format(booking.total_price) }}</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Notice & Role Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
+        <p class="text-sm text-slate-600">
+          {% if booking.status == 'Pending' %}
+            This booking request has been dispatched to eligible available drivers and is awaiting acceptance.
+          {% elif booking.status == 'No Drivers Available' %}
+            No drivers currently available for this request.
+          {% elif booking.status == 'Accepted' %}
+            A driver has accepted this ride! Contact details are shared above.
+          {% elif booking.status == 'Arrived' %}
+            Your driver has arrived at the pickup location.
+          {% elif booking.status == 'Started' %}
+            This ride is currently underway.
+          {% elif booking.status in ('Approved', 'Confirmed') %}
+            Your vehicle reservation is approved! Please arrive at the pickup point on time.
+          {% elif booking.status == 'Rejected' %}
+            This request was declined. Please try another vehicle or date.
+          {% elif booking.status == 'Cancelled' %}
+            This booking was cancelled by the customer.
+          {% else %}
+            This trip has been marked as completed.
+          {% endif %}
+        </p>
+
+        <div class="flex flex-wrap gap-2">
+          {% if is_pending_dispatch_driver %}
+            <form method="post" action="{{ url_for('driver_accept_request', booking_id=booking.id) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm cursor-pointer">
+                Accept Ride
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('driver_reject_request', booking_id=booking.id) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">
+                Reject
+              </button>
+            </form>
+          {% elif is_assigned_driver %}
+            {% if booking.status in ('Accepted', 'Approved') %}
+              <form method="post" action="{{ url_for('driver_update_ride_status', booking_id=booking.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="Arrived">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer">Mark Arrived</button>
+              </form>
+            {% endif %}
+            {% if booking.status in ('Accepted', 'Approved', 'Arrived') %}
+              <form method="post" action="{{ url_for('driver_update_ride_status', booking_id=booking.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="Started">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm cursor-pointer">Start Ride</button>
+              </form>
+            {% endif %}
+            {% if booking.status in ('Accepted', 'Approved', 'Arrived', 'Started') %}
+              <form method="post" action="{{ url_for('driver_update_ride_status', booking_id=booking.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="Completed">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm cursor-pointer">Mark Completed</button>
+              </form>
+            {% endif %}
+          {% elif can_cancel %}
+            <form method="post" action="{{ url_for('cancel_booking', booking_id=booking.id) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">
+                Cancel Booking
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

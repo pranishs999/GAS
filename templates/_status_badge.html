@@ -1,0 +1,21 @@
+{% if b.status == 'Pending' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">Pending</span>
+{% elif b.status == 'No Drivers Available' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">No Drivers Available</span>
+{% elif b.status == 'Accepted' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Accepted</span>
+{% elif b.status == 'Arrived' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">Arrived</span>
+{% elif b.status == 'Started' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-orange-100 text-orange-800 border border-orange-300">Started</span>
+{% elif b.status in ('Approved', 'Confirmed') %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Approved</span>
+{% elif b.status == 'Rejected' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">Rejected</span>
+{% elif b.status == 'Cancelled' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">Cancelled</span>
+{% elif b.status == 'Completed' %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-sky-100 text-sky-800 border border-sky-300">Completed</span>
+{% else %}
+  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300">{{ b.status }}</span>
+{% endif %}

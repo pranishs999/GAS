@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Contact Us — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-14">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Support &amp; Dispatch</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold mt-1">Contact Garm Auto Sewa</h1>
+    <p class="text-slate-300 mt-2 text-base">Reach our booking desk for vehicle inquiries, route questions, or schedule assistance.</p>
+  </div>
+</section>
+
+<section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <div class="lg:col-span-5 space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-xl font-bold text-[#0f1e3d] mb-4">Office Details</h2>
+        <dl class="space-y-4 text-sm text-slate-700">
+          <div>
+            <dt class="font-semibold text-slate-500 uppercase text-xs">Head Office</dt>
+            <dd class="text-base font-semibold text-[#0f1e3d] mt-0.5">Putalisadak, Kathmandu, Nepal</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-slate-500 uppercase text-xs">Dispatch Helpline</dt>
+            <dd class="text-base font-semibold text-[#0f1e3d] mt-0.5 tabular-nums">+977-01-5550199</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-slate-500 uppercase text-xs">Mobile Support</dt>
+            <dd class="text-base font-semibold text-[#0f1e3d] mt-0.5 tabular-nums">+977-9800000001</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-slate-500 uppercase text-xs">Email</dt>
+            <dd class="text-base font-semibold text-[#0f1e3d] mt-0.5">support@garmautosewa.edu.np</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-slate-500 uppercase text-xs">Operating Hours</dt>
+            <dd class="text-base font-medium text-slate-700 mt-0.5">Sunday – Saturday, 6:00 AM – 8:00 PM</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="lg:col-span-7">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-xl font-bold text-[#0f1e3d] mb-5">Send a Message</h2>
+        <form method="post" action="{{ url_for('contact') }}" class="space-y-4">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div>
+            <label for="contact-name" class="block text-sm font-semibold text-slate-700 mb-1.5">Your Full Name *</label>
+            <input id="contact-name" type="text" name="name" required value="{{ form_data.name }}" placeholder="Enter your name" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="contact-info" class="block text-sm font-semibold text-slate-700 mb-1.5">Mobile Number or Email *</label>
+            <input id="contact-info" type="text" name="contact_info" required value="{{ form_data.contact_info }}" placeholder="98XXXXXXXX or email@example.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="contact-subject" class="block text-sm font-semibold text-slate-700 mb-1.5">Subject</label>
+            <input id="contact-subject" type="text" name="subject" value="{{ form_data.subject }}" placeholder="Vehicle availability or group booking" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="contact-message" class="block text-sm font-semibold text-slate-700 mb-1.5">Message *</label>
+            <textarea id="contact-message" name="message" rows="4" required placeholder="Tell us about your travel dates, destination, and group size..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">{{ form_data.message }}</textarea>
+          </div>
+          <button type="submit" class="px-6 py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition-colors cursor-pointer">
+            Submit Inquiry
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

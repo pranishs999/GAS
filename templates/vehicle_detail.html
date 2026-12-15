@@ -1,0 +1,1186 @@
+{% extends "base.html" %}
+{% block title %}{{ vehicle.name }} — Garm Auto Sewa{% endblock %}
+
+{% block head_extra %}
+{% if current_user.is_authenticated and not current_user.is_admin and vehicle.is_active and google_maps_api_key %}
+<script>
+  window.gm_authFailure = () => {
+    window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+  };
+  const _origConsoleError = console.error;
+  console.error = (...args) => {
+    _origConsoleError.apply(console, args);
+    const msg = args.map((a) => String(a)).join(' ');
+    if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
+      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+    }
+  };
+  window.addEventListener('gmp-quota-exceeded', () => {
+    const banner = document.getElementById('gmp-quota-banner');
+    if (banner) banner.hidden = false;
+  });
+</script>
+<script>
+  (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+    key: {{ google_maps_api_key|tojson }},
+    v: "weekly",
+    language: "en",
+    region: "NP"
+  });
+</script>
+{% endif %}
+{% endblock %}
+
+{% macro nepal_selector(prefix, title_en, title_ne, badge_num, accent_cls, form_data) %}
+{% set current_mode = form_data[prefix + '_mode'] or 'choose' %}
+<div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4" data-selector-card="{{ prefix }}">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+    <div class="flex items-center gap-2.5">
+      <span class="w-7 h-7 rounded-lg {{ accent_cls }} font-extrabold text-sm flex items-center justify-center shrink-0">{{ badge_num }}</span>
+      <div>
+        <h3 class="text-base font-bold text-[#0f1e3d] leading-tight">{{ title_en }}</h3>
+        <p class="text-xs text-slate-600 font-medium">{{ title_ne }}</p>
+      </div>
+    </div>
+    <span class="text-xs font-semibold text-slate-500">All 77 Districts</span>
+  </div>
+
+  <!-- Mode Switch Tabs: Choose Location vs Enter Manually -->
+  <input type="hidden" name="{{ prefix }}_mode" id="{{ prefix }}_mode" value="{{ current_mode }}">
+  <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/80" role="tablist" aria-label="{{ title_en }} entry mode">
+    <button
+      type="button"
+      role="tab"
+      id="{{ prefix }}_tab_choose"
+      aria-selected="{{ 'true' if current_mode == 'choose' else 'false' }}"
+      class="min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer {% if current_mode == 'choose' %}bg-[#0f1e3d] text-white shadow-sm{% else %}bg-transparent text-slate-700 hover:bg-white/70{% endif %}"
+    >
+      Choose Location
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="{{ prefix }}_tab_manual"
+      aria-selected="{{ 'true' if current_mode == 'manual' else 'false' }}"
+      class="min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer {% if current_mode == 'manual' %}bg-orange-500 text-white shadow-sm{% else %}bg-transparent text-slate-700 hover:bg-white/70{% endif %}"
+    >
+      Enter Manually
+    </button>
+  </div>
+
+  <!-- Option 1: Choose Location (Cascading Searchable Dropdowns) -->
+  <div id="{{ prefix }}_choose_panel" class="space-y-4" {% if current_mode == 'manual' %}hidden{% endif %}>
+    <!-- Hidden official IDs submitted with form -->
+    <input type="hidden" name="{{ prefix }}_province_id" id="{{ prefix }}_province_id" value="{{ form_data[prefix + '_province_id'] }}">
+    <input type="hidden" name="{{ prefix }}_district_id" id="{{ prefix }}_district_id" value="{{ form_data[prefix + '_district_id'] }}">
+    <input type="hidden" name="{{ prefix }}_local_level_id" id="{{ prefix }}_local_level_id" value="{{ form_data[prefix + '_local_level_id'] }}">
+    <input type="hidden" name="{{ prefix }}_ward" id="{{ prefix }}_ward" value="{{ form_data[prefix + '_ward'] }}">
+
+    <!-- 1. Province -->
+    <div class="relative" id="{{ prefix }}_province_wrap">
+      <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+        1. Province <span class="text-slate-500 font-normal">(प्रदेश) *</span>
+      </label>
+      <button
+        type="button"
+        id="{{ prefix }}_province_btn"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-left text-base flex items-center justify-between gap-3 hover:border-[#0f1e3d] focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+      >
+        <span class="truncate text-slate-500" data-label>Select Province / प्रदेश छान्नुहोस्</span>
+        <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+        </svg>
+      </button>
+      <div id="{{ prefix }}_province_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+        <div class="p-2.5 bg-slate-50 border-b border-slate-200">
+          <input
+            type="text"
+            data-search
+            placeholder="Search Province (English / नेपाली)..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+          >
+        </div>
+        <ul role="listbox" data-list class="max-h-60 overflow-y-auto divide-y divide-slate-100"></ul>
+      </div>
+    </div>
+
+    <!-- 2. District -->
+    <div class="relative" id="{{ prefix }}_district_wrap">
+      <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+        2. District <span class="text-slate-500 font-normal">(जिल्ला) *</span>
+      </label>
+      <button
+        type="button"
+        id="{{ prefix }}_district_btn"
+        disabled
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-base flex items-center justify-between gap-3 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+      >
+        <span class="truncate text-slate-400" data-label>Select Province first / पहिला प्रदेश छान्नुहोस्</span>
+        <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+        </svg>
+      </button>
+      <div id="{{ prefix }}_district_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+        <div class="p-2.5 bg-slate-50 border-b border-slate-200">
+          <input
+            type="text"
+            data-search
+            placeholder="Search District (English / नेपाली)..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+          >
+        </div>
+        <ul role="listbox" data-list class="max-h-60 overflow-y-auto divide-y divide-slate-100"></ul>
+      </div>
+    </div>
+
+    <!-- 3. Municipality / Rural Municipality -->
+    <div class="relative" id="{{ prefix }}_local_level_wrap">
+      <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+        3. Municipality / Rural Municipality <span class="text-slate-500 font-normal">(नगरपालिका / गाउँपालिका) *</span>
+      </label>
+      <button
+        type="button"
+        id="{{ prefix }}_local_level_btn"
+        disabled
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-base flex items-center justify-between gap-3 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+      >
+        <span class="truncate text-slate-400" data-label>Select District first / पहिला जिल्ला छान्नुहोस्</span>
+        <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+        </svg>
+      </button>
+      <div id="{{ prefix }}_local_level_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+        <div class="p-2.5 bg-slate-50 border-b border-slate-200">
+          <input
+            type="text"
+            data-search
+            placeholder="Search Municipality / गाउँपालिका..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+          >
+        </div>
+        <ul role="listbox" data-list class="max-h-60 overflow-y-auto divide-y divide-slate-100"></ul>
+      </div>
+    </div>
+
+    <!-- 4. Ward Number -->
+    <div class="relative" id="{{ prefix }}_ward_wrap">
+      <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+        4. Ward Number <span class="text-slate-500 font-normal">(वडा नं.) *</span>
+      </label>
+      <button
+        type="button"
+        id="{{ prefix }}_ward_btn"
+        disabled
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-base flex items-center justify-between gap-3 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+      >
+        <span class="truncate text-slate-400" data-label>Select Municipality first / पहिला स्थानीय तह छान्नुहोस्</span>
+        <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
+        </svg>
+      </button>
+      <div id="{{ prefix }}_ward_panel" hidden class="absolute left-0 right-0 mt-1.5 bg-white border-2 border-[#0f1e3d] rounded-xl shadow-2xl z-40 overflow-hidden">
+        <div class="p-2.5 bg-slate-50 border-b border-slate-200">
+          <input
+            type="text"
+            data-search
+            placeholder="Search Ward No. (e.g. 5 or ५)..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+          >
+        </div>
+        <ul role="listbox" data-list class="max-h-56 overflow-y-auto divide-y divide-slate-100"></ul>
+      </div>
+    </div>
+
+    <!-- 5. Exact Location / Tole -->
+    <div>
+      <label for="{{ prefix }}_tole" class="block text-sm font-semibold text-slate-800 mb-1.5">
+        5. Exact Location / Tole / Landmark <span class="text-slate-500 font-normal">(टोल / चोक / चिनारी) *</span>
+      </label>
+      <input
+        id="{{ prefix }}_tole"
+        type="text"
+        name="{{ prefix }}_tole"
+        {% if current_mode != 'manual' %}required{% endif %}
+        minlength="2"
+        maxlength="200"
+        value="{{ form_data[prefix + '_tole'] }}"
+        placeholder="e.g., Bus Park Chowk, near School / बसपार्क चोक"
+        class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+      >
+    </div>
+  </div>
+
+  <!-- Option 2: Enter Manually -->
+  <div id="{{ prefix }}_manual_panel" class="space-y-2.5" {% if current_mode != 'manual' %}hidden{% endif %}>
+    <label for="{{ prefix }}_manual" class="block text-sm font-semibold text-slate-800">
+      Complete {{ title_en }} Address <span class="text-slate-500 font-normal">(पूरा ठेगाना लेख्नुहोस्) *</span>
+    </label>
+    <textarea
+      id="{{ prefix }}_manual"
+      name="{{ prefix }}_manual"
+      rows="3"
+      {% if current_mode == 'manual' %}required{% endif %}
+      minlength="3"
+      maxlength="400"
+      placeholder="Write complete address, e.g., Thamel Chowk, Ward 26, Kathmandu (थमेल चोक, वडा २६, काठमाडौं)"
+      class="w-full px-4 py-3.5 rounded-xl border border-slate-300 bg-white text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+    >{{ form_data[prefix + '_manual'] }}</textarea>
+    <p class="text-xs text-slate-600">
+      Type your full village, tole, municipality, district, or landmark directly in English or Nepali.
+    </p>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+  <div class="mb-6">
+    <a href="{{ url_for('vehicles') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#0f1e3d] hover:text-orange-600">
+      &larr; Back to Vehicle Listing
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Vehicle Info & Specifications -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <img
+          src="{{ url_for('static', filename='images/' + vehicle.image_filename) }}"
+          alt="{{ vehicle.name }}"
+          class="w-full aspect-[16/10] object-cover bg-slate-100"
+        >
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <span class="px-3.5 py-1 rounded-lg bg-[#0f1e3d] text-white text-xs font-bold uppercase tracking-wider">
+              {{ vehicle.category }}
+            </span>
+            {% if vehicle.is_active %}
+              <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                Active in Fleet
+              </span>
+            {% else %}
+              <span class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">
+                Currently Unavailable
+              </span>
+            {% endif %}
+          </div>
+
+          <h1 class="text-3xl font-extrabold text-[#0f1e3d]">{{ vehicle.name }}</h1>
+          <p class="text-base text-slate-700 leading-relaxed mt-4">{{ vehicle.description }}</p>
+
+          <!-- Key Specifications -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-200">
+            <div class="bg-slate-50 rounded-xl p-4">
+              <span class="block text-xs text-slate-500 font-medium">Passenger Capacity</span>
+              <span class="block text-lg font-bold text-[#0f1e3d] mt-1 tabular-nums">{{ vehicle.passenger_capacity }} Persons</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-4">
+              <span class="block text-xs text-slate-500 font-medium">Transmission</span>
+              <span class="block text-lg font-bold text-[#0f1e3d] mt-1">{{ vehicle.transmission }}</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-4">
+              <span class="block text-xs text-slate-500 font-medium">Fuel Type</span>
+              <span class="block text-lg font-bold text-[#0f1e3d] mt-1">{{ vehicle.fuel_type }}</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-4">
+              <span class="block text-xs text-slate-500 font-medium">Plate Number</span>
+              <span class="block text-base font-bold text-[#0f1e3d] mt-1 tabular-nums">{{ vehicle.plate_number }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming Approved Dates -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-[#0f1e3d] mb-2">Approved Schedule</h2>
+        <p class="text-sm text-slate-600 mb-4">
+          Approved bookings cannot overlap with new requests on the same dates.
+        </p>
+        {% if upcoming_confirmed %}
+          <div class="space-y-2">
+            {% for b in upcoming_confirmed %}
+              <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm">
+                <span class="font-semibold text-amber-900 tabular-nums">
+                  {{ b.pickup_date.strftime('%b %d, %Y') }} &rarr; {{ b.return_date.strftime('%b %d, %Y') }}
+                </span>
+                <span class="text-xs font-bold uppercase text-amber-800">Reserved</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+            No upcoming approved date blocks. This vehicle is open for booking requests.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Booking Request Form -->
+    <div class="lg:col-span-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-md">
+        <div class="flex items-baseline justify-between pb-5 border-b border-slate-200 mb-6">
+          <div>
+            <span class="text-sm text-slate-500 font-medium">Daily Rental Rate</span>
+            <p class="text-3xl font-extrabold text-orange-600 tabular-nums">NPR {{ "{:,.0f}".format(vehicle.price_per_day) }}</p>
+          </div>
+          <span class="text-sm font-semibold text-slate-600">per day</span>
+        </div>
+
+        <div class="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed">
+          <strong class="text-[#0f1e3d] block mb-1">Important Notice:</strong>
+          Select exact Pickup and Destination locations anywhere across Nepal (7 Provinces, 77 Districts, 753 Local Levels &amp; 6,743 Wards). Requests are matched to eligible online drivers in your area. No online payment is collected on this prototype.
+        </div>
+
+        {% if not current_user.is_authenticated %}
+          <div class="p-5 rounded-xl bg-[#0f1e3d] text-white space-y-4">
+            <h2 class="text-lg font-bold">Log In to Request This Vehicle</h2>
+            <p class="text-sm text-slate-300">
+              Create a free customer account or sign in to submit a booking request and track approval status.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <a href="{{ url_for('login', next=url_for('vehicle_detail', vehicle_id=vehicle.id)) }}" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+                Customer Login
+              </a>
+              <a href="{{ url_for('register') }}" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm">
+                Register
+              </a>
+            </div>
+          </div>
+        {% elif current_user.is_admin %}
+          <div class="p-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-3">
+            <h2 class="text-base font-bold">Administrator Session Active</h2>
+            <p class="text-sm">
+              You are logged in as an administrator. Customer booking submissions require a customer account.
+            </p>
+            <a href="{{ url_for('admin_vehicle_edit', vehicle_id=vehicle.id) }}" class="inline-block px-4 py-2 rounded-xl bg-[#0f1e3d] text-white text-sm font-semibold">
+              Edit This Vehicle
+            </a>
+          </div>
+        {% elif current_user.is_driver %}
+          <div class="p-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-3">
+            <h2 class="text-base font-bold">Driver Session Active</h2>
+            <p class="text-sm">
+              You are logged in as a Driver partner. To submit a customer ride request, please sign in with a Customer account.
+            </p>
+            <a href="{{ url_for('driver_dashboard') }}" class="inline-block px-4 py-2 rounded-xl bg-[#0f1e3d] text-white text-sm font-semibold">
+              Go to Driver Dashboard
+            </a>
+          </div>
+        {% elif not vehicle.is_active %}
+          <div class="p-5 rounded-xl bg-slate-100 border border-slate-300 text-slate-700">
+            <p class="font-bold">Vehicle Unavailable</p>
+            <p class="text-sm mt-1">This vehicle is temporarily inactive and cannot accept new bookings.</p>
+          </div>
+        {% else %}
+          <h2 class="text-xl font-bold text-[#0f1e3d] mb-4">Submit Booking Request</h2>
+          <form method="post" action="{{ url_for('vehicle_detail', vehicle_id=vehicle.id) }}" class="space-y-5" id="booking-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="pickup_lat" id="pickup_lat" value="{{ form_data.pickup_lat }}">
+            <input type="hidden" name="pickup_lng" id="pickup_lng" value="{{ form_data.pickup_lng }}">
+            <input type="hidden" name="destination_lat" id="destination_lat" value="{{ form_data.destination_lat }}">
+            <input type="hidden" name="destination_lng" id="destination_lng" value="{{ form_data.destination_lng }}">
+
+            <!-- Pickup Location Hierarchy -->
+            {{ nepal_selector('pickup', 'Pickup Location', 'पिकअप स्थान (कहाँबाट जाने)', '1', 'bg-[#0f1e3d] text-white', form_data) }}
+
+            <!-- Destination Location Hierarchy -->
+            {{ nepal_selector('destination', 'Destination', 'गन्तव्य स्थान (कहाँ पुग्ने)', '2', 'bg-orange-500 text-white', form_data) }}
+
+            <!-- Client Validation Inline Alert -->
+            <div id="location-client-error" hidden class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-semibold"></div>
+
+            {% if google_maps_api_key %}
+              <!-- Optional Map Coordinates Pinning -->
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#0f1e3d] block">Optional: Map Pin Coordinates</span>
+                    <span class="text-xs text-slate-500">Pin exact GPS coordinates on Google Maps if needed</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      id="btn-use-my-location"
+                      class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-semibold text-orange-600 cursor-pointer"
+                    >
+                      Use GPS
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-toggle-map"
+                      aria-expanded="false"
+                      class="px-3 py-1.5 rounded-lg bg-[#0f1e3d] hover:bg-orange-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      Open Map Picker
+                    </button>
+                  </div>
+                </div>
+
+                <div id="map-picker-panel" hidden class="space-y-3 pt-1">
+                  <div class="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      id="mode-pickup"
+                      class="px-3 py-2 rounded-lg text-xs font-bold bg-[#0f1e3d] text-white border border-[#0f1e3d] cursor-pointer"
+                    >
+                      Pin Pickup (P)
+                    </button>
+                    <button
+                      type="button"
+                      id="mode-destination"
+                      class="px-3 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:border-orange-400 cursor-pointer"
+                    >
+                      Pin Destination (D)
+                    </button>
+                  </div>
+                  <p id="map-picker-status" class="text-xs text-slate-600">
+                    Click anywhere on the map to pin GPS coordinates for <strong>Pickup</strong>.
+                  </p>
+                  <div id="booking-map" class="w-full h-72 sm:h-80 rounded-xl border border-slate-300 bg-slate-100"></div>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Selected Locations Summary Before Booking Confirmation -->
+            <div class="rounded-2xl border-2 border-[#0f1e3d]/20 bg-[#0f1e3d]/[0.03] p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#0f1e3d]">Selected Route Summary</p>
+                <span class="text-xs font-medium text-slate-500">Review before confirming</span>
+              </div>
+              <div class="text-sm space-y-2.5">
+                <div class="p-3 rounded-xl bg-white border border-slate-200">
+                  <span class="text-xs font-bold uppercase text-[#0f1e3d] block mb-0.5">Pickup (पिकअप स्थान)</span>
+                  <span id="summary-pickup" class="font-semibold text-slate-800 block">Please select Province, District, Local Level, Ward &amp; Tole</span>
+                  <span id="summary-pickup-coords" class="text-xs text-slate-500 tabular-nums">
+                    {% if form_data.pickup_lat and form_data.pickup_lng %}GPS Pin: ({{ form_data.pickup_lat }}, {{ form_data.pickup_lng }}){% endif %}
+                  </span>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-slate-200">
+                  <span class="text-xs font-bold uppercase text-orange-600 block mb-0.5">Destination (गन्तव्य स्थान)</span>
+                  <span id="summary-destination" class="font-semibold text-slate-800 block">Please select Province, District, Local Level, Ward &amp; Tole</span>
+                  <span id="summary-destination-coords" class="text-xs text-slate-500 tabular-nums">
+                    {% if form_data.destination_lat and form_data.destination_lng %}GPS Pin: ({{ form_data.destination_lat }}, {{ form_data.destination_lng }}){% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="pickup_date" class="block text-sm font-semibold text-slate-700 mb-1.5">Pickup Date *</label>
+                <input
+                  id="pickup_date"
+                  type="date"
+                  name="pickup_date"
+                  required
+                  min="{{ today_iso }}"
+                  value="{{ form_data.pickup_date }}"
+                  class="w-full min-h-[48px] px-3.5 py-3 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+              </div>
+              <div>
+                <label for="return_date" class="block text-sm font-semibold text-slate-700 mb-1.5">Return Date *</label>
+                <input
+                  id="return_date"
+                  type="date"
+                  name="return_date"
+                  required
+                  min="{{ today_iso }}"
+                  value="{{ form_data.return_date }}"
+                  class="w-full min-h-[48px] px-3.5 py-3 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+              </div>
+              <div>
+                <label for="pickup_time" class="block text-sm font-semibold text-slate-700 mb-1.5">Pickup Time *</label>
+                <input
+                  id="pickup_time"
+                  type="time"
+                  name="pickup_time"
+                  required
+                  value="{{ form_data.pickup_time }}"
+                  class="w-full min-h-[48px] px-3.5 py-3 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+              </div>
+              <div>
+                <label for="passenger_count" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Number of Passengers * <span class="text-xs font-normal text-slate-500">(Max {{ vehicle.passenger_capacity }})</span>
+                </label>
+                <input
+                  id="passenger_count"
+                  type="number"
+                  name="passenger_count"
+                  min="1"
+                  max="{{ vehicle.passenger_capacity }}"
+                  step="1"
+                  required
+                  value="{{ form_data.passenger_count }}"
+                  class="w-full min-h-[48px] px-3.5 py-3 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+              </div>
+            </div>
+
+            <div>
+              <label for="notes" class="block text-sm font-semibold text-slate-700 mb-1.5">Trip Notes (Optional)</label>
+              <textarea
+                id="notes"
+                name="notes"
+                rows="3"
+                placeholder="Pickup time preference, luggage notes, or route stops..."
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+              >{{ form_data.notes }}</textarea>
+            </div>
+
+            <button type="submit" class="w-full min-h-[52px] py-3.5 px-6 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition-colors cursor-pointer">
+              Submit Booking Request
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if current_user.is_authenticated and not current_user.is_admin and vehicle.is_active %}
+<script>
+  (function () {
+    const NEPAL_DATA = {{ nepal_locations|tojson }};
+    const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+    function toNepaliDigits(num) {
+      return String(num).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
+    }
+
+    const provincesById = new Map(NEPAL_DATA.provinces.map((p) => [String(p.id), p]));
+    const districtsById = new Map(NEPAL_DATA.districts.map((d) => [String(d.id), d]));
+    const localLevelsById = new Map(NEPAL_DATA.localLevels.map((l) => [String(l.id), l]));
+
+    const openDropdownControllers = [];
+    function closeAllDropdowns(except) {
+      for (const ctrl of openDropdownControllers) {
+        if (ctrl !== except) ctrl.close();
+      }
+    }
+
+    document.addEventListener('click', (evt) => {
+      for (const ctrl of openDropdownControllers) {
+        if (!ctrl.wrap.contains(evt.target)) {
+          ctrl.close();
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Escape') closeAllDropdowns(null);
+    });
+
+    function createSearchableSelect({ wrapId, hiddenId, btnId, panelId, placeholderDisabled, placeholderEnabled, onChange }) {
+      const wrap = document.getElementById(wrapId);
+      const hidden = document.getElementById(hiddenId);
+      const btn = document.getElementById(btnId);
+      const labelEl = btn.querySelector('[data-label]');
+      const panel = document.getElementById(panelId);
+      const searchInput = panel.querySelector('[data-search]');
+      const listEl = panel.querySelector('[data-list]');
+
+      let items = [];
+      let isEnabled = false;
+
+      function updateButtonAppearance() {
+        const currentVal = hidden.value;
+        const found = items.find((item) => String(item.value) === String(currentVal));
+        if (!isEnabled) {
+          btn.disabled = true;
+          btn.className = 'w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-left text-base flex items-center justify-between gap-3 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-500';
+          labelEl.className = 'truncate text-slate-400';
+          labelEl.textContent = placeholderDisabled;
+          return;
+        }
+        btn.disabled = false;
+        btn.className = 'w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-left text-base flex items-center justify-between gap-3 hover:border-[#0f1e3d] focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer';
+        if (found) {
+          labelEl.className = 'truncate font-semibold text-[#0f1e3d]';
+          labelEl.textContent = found.displayText;
+        } else {
+          labelEl.className = 'truncate text-slate-500';
+          labelEl.textContent = placeholderEnabled;
+        }
+      }
+
+      function renderList(filterText) {
+        const q = (filterText || '').trim().toLowerCase();
+        listEl.replaceChildren();
+        const filtered = q
+          ? items.filter((item) => item.searchText.includes(q))
+          : items;
+
+        if (filtered.length === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'px-4 py-3 text-sm text-slate-500 text-center';
+          emptyLi.textContent = 'No matching location found';
+          listEl.appendChild(emptyLi);
+          return;
+        }
+
+        const currentVal = String(hidden.value || '');
+        for (const item of filtered) {
+          const li = document.createElement('li');
+          const optBtn = document.createElement('button');
+          optBtn.type = 'button';
+          optBtn.setAttribute('role', 'option');
+          const selected = String(item.value) === currentVal;
+          optBtn.setAttribute('aria-selected', selected ? 'true' : 'false');
+          optBtn.className = selected
+            ? 'w-full text-left px-4 py-3 bg-orange-50 border-l-4 border-orange-500 cursor-pointer'
+            : 'w-full text-left px-4 py-3 hover:bg-orange-50 focus:bg-orange-50 cursor-pointer';
+
+          const mainLine = document.createElement('span');
+          mainLine.className = 'block text-sm sm:text-base font-bold text-[#0f1e3d]';
+          mainLine.textContent = item.primary;
+          optBtn.appendChild(mainLine);
+
+          if (item.secondary) {
+            const subLine = document.createElement('span');
+            subLine.className = 'block text-xs sm:text-sm text-slate-600 mt-0.5';
+            subLine.textContent = item.secondary;
+            optBtn.appendChild(subLine);
+          }
+
+          optBtn.addEventListener('click', () => {
+            hidden.value = String(item.value);
+            updateButtonAppearance();
+            close();
+            if (onChange) onChange(item);
+          });
+          li.appendChild(optBtn);
+          listEl.appendChild(li);
+        }
+      }
+
+      function open() {
+        if (!isEnabled) return;
+        closeAllDropdowns(ctrl);
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        searchInput.value = '';
+        renderList('');
+        setTimeout(() => searchInput.focus(), 10);
+      }
+
+      function close() {
+        panel.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      }
+
+      btn.addEventListener('click', () => {
+        if (panel.hidden) open();
+        else close();
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderList(searchInput.value);
+      });
+
+      const ctrl = {
+        wrap,
+        btn,
+        hidden,
+        open,
+        close,
+        setOptions(newItems, enabled, preserveValue) {
+          items = newItems;
+          isEnabled = enabled;
+          if (!preserveValue) {
+            hidden.value = '';
+          } else {
+            const exists = items.some((i) => String(i.value) === String(hidden.value));
+            if (!exists) hidden.value = '';
+          }
+          updateButtonAppearance();
+          if (!panel.hidden) renderList(searchInput.value);
+        },
+        getSelectedItem() {
+          return items.find((i) => String(i.value) === String(hidden.value)) || null;
+        },
+      };
+
+      openDropdownControllers.push(ctrl);
+      updateButtonAppearance();
+      return ctrl;
+    }
+
+    function initLocationSelector(prefix, summaryEl) {
+      const modeInput = document.getElementById(`${prefix}_mode`);
+      const tabChoose = document.getElementById(`${prefix}_tab_choose`);
+      const tabManual = document.getElementById(`${prefix}_tab_manual`);
+      const choosePanel = document.getElementById(`${prefix}_choose_panel`);
+      const manualPanel = document.getElementById(`${prefix}_manual_panel`);
+      const toleInput = document.getElementById(`${prefix}_tole`);
+      const manualInput = document.getElementById(`${prefix}_manual`);
+      let provinceCtrl, districtCtrl, localLevelCtrl, wardCtrl;
+
+      function getMode() {
+        return modeInput.value === 'manual' ? 'manual' : 'choose';
+      }
+
+      function updateSummary() {
+        if (getMode() === 'manual') {
+          const manualVal = manualInput.value.trim();
+          if (manualVal) {
+            summaryEl.textContent = manualVal;
+            summaryEl.className = 'font-semibold text-[#0f1e3d] block';
+          } else {
+            summaryEl.textContent = 'Enter complete address manually above';
+            summaryEl.className = 'text-slate-500 block';
+          }
+          return;
+        }
+
+        const p = provincesById.get(String(provinceCtrl.hidden.value));
+        const d = districtsById.get(String(districtCtrl.hidden.value));
+        const ll = localLevelsById.get(String(localLevelCtrl.hidden.value));
+        const wardVal = wardCtrl.hidden.value;
+        const toleVal = toleInput.value.trim();
+
+        const parts = [];
+        if (toleVal) parts.push(toleVal);
+        if (wardVal) parts.push(`Ward ${wardVal} (वडा ${toNepaliDigits(wardVal)})`);
+        if (ll) parts.push(`${ll.en} (${ll.ne})`);
+        if (d) parts.push(`${d.en} (${d.ne})`);
+        if (p) parts.push(`${p.en} (${p.ne})`);
+
+        if (parts.length === 0) {
+          summaryEl.textContent = 'Please select Province, District, Local Level, Ward & Tole';
+          summaryEl.className = 'text-slate-500 block';
+        } else {
+          summaryEl.textContent = parts.join(', ');
+          summaryEl.className = 'font-semibold text-[#0f1e3d] block';
+        }
+      }
+
+      function setMode(nextMode) {
+        const mode = nextMode === 'manual' ? 'manual' : 'choose';
+        modeInput.value = mode;
+        const isManual = mode === 'manual';
+
+        choosePanel.hidden = isManual;
+        manualPanel.hidden = !isManual;
+        toleInput.required = !isManual;
+        manualInput.required = isManual;
+
+        tabChoose.setAttribute('aria-selected', isManual ? 'false' : 'true');
+        tabManual.setAttribute('aria-selected', isManual ? 'true' : 'false');
+
+        tabChoose.className = !isManual
+          ? 'min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer bg-[#0f1e3d] text-white shadow-sm'
+          : 'min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer bg-transparent text-slate-700 hover:bg-white/70';
+
+        tabManual.className = isManual
+          ? 'min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer bg-orange-500 text-white shadow-sm'
+          : 'min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer bg-transparent text-slate-700 hover:bg-white/70';
+
+        closeAllDropdowns(null);
+        updateSummary();
+      }
+
+      tabChoose.addEventListener('click', () => setMode('choose'));
+      tabManual.addEventListener('click', () => setMode('manual'));
+
+      function populateDistricts(provinceId, preserve) {
+        if (!provinceId) {
+          districtCtrl.setOptions([], false, false);
+          populateLocalLevels('', false);
+          return;
+        }
+        const filtered = NEPAL_DATA.districts
+          .filter((d) => String(d.pid) === String(provinceId))
+          .map((d) => ({
+            value: d.id,
+            primary: d.en,
+            secondary: d.ne,
+            displayText: `${d.en} (${d.ne})`,
+            searchText: `${d.en} ${d.ne}`.toLowerCase(),
+          }));
+        districtCtrl.setOptions(filtered, true, preserve);
+        populateLocalLevels(districtCtrl.hidden.value, preserve);
+      }
+
+      function populateLocalLevels(districtId, preserve) {
+        if (!districtId) {
+          localLevelCtrl.setOptions([], false, false);
+          populateWards('', false);
+          return;
+        }
+        const filtered = NEPAL_DATA.localLevels
+          .filter((l) => String(l.did) === String(districtId))
+          .map((l) => ({
+            value: l.id,
+            primary: l.en,
+            secondary: `${l.ne} • ${l.w} Wards`,
+            displayText: `${l.en} (${l.ne})`,
+            searchText: `${l.en} ${l.ne} ${l.ten} ${l.tne}`.toLowerCase(),
+          }));
+        localLevelCtrl.setOptions(filtered, true, preserve);
+        populateWards(localLevelCtrl.hidden.value, preserve);
+      }
+
+      function populateWards(localLevelId, preserve) {
+        const ll = localLevelsById.get(String(localLevelId));
+        if (!ll) {
+          wardCtrl.setOptions([], false, false);
+          return;
+        }
+        const wardItems = [];
+        for (let w = 1; w <= ll.w; w += 1) {
+          const neW = toNepaliDigits(w);
+          wardItems.push({
+            value: w,
+            primary: `Ward ${w}`,
+            secondary: `वडा नं. ${neW}`,
+            displayText: `Ward ${w} (वडा ${neW})`,
+            searchText: `${w} ward ${w} ${neW} वडा ${neW}`,
+          });
+        }
+        wardCtrl.setOptions(wardItems, true, preserve);
+      }
+
+      provinceCtrl = createSearchableSelect({
+        wrapId: `${prefix}_province_wrap`,
+        hiddenId: `${prefix}_province_id`,
+        btnId: `${prefix}_province_btn`,
+        panelId: `${prefix}_province_panel`,
+        placeholderDisabled: 'Select Province',
+        placeholderEnabled: 'Select Province / प्रदेश छान्नुहोस्',
+        onChange: (item) => {
+          populateDistricts(item.value, false);
+          updateSummary();
+        },
+      });
+
+      districtCtrl = createSearchableSelect({
+        wrapId: `${prefix}_district_wrap`,
+        hiddenId: `${prefix}_district_id`,
+        btnId: `${prefix}_district_btn`,
+        panelId: `${prefix}_district_panel`,
+        placeholderDisabled: 'Select Province first / पहिला प्रदेश छान्नुहोस्',
+        placeholderEnabled: 'Select District / जिल्ला छान्नुहोस्',
+        onChange: (item) => {
+          populateLocalLevels(item.value, false);
+          updateSummary();
+        },
+      });
+
+      localLevelCtrl = createSearchableSelect({
+        wrapId: `${prefix}_local_level_wrap`,
+        hiddenId: `${prefix}_local_level_id`,
+        btnId: `${prefix}_local_level_btn`,
+        panelId: `${prefix}_local_level_panel`,
+        placeholderDisabled: 'Select District first / पहिला जिल्ला छान्नुहोस्',
+        placeholderEnabled: 'Select Municipality / गाउँपालिका छान्नुहोस्',
+        onChange: (item) => {
+          populateWards(item.value, false);
+          updateSummary();
+        },
+      });
+
+      wardCtrl = createSearchableSelect({
+        wrapId: `${prefix}_ward_wrap`,
+        hiddenId: `${prefix}_ward`,
+        btnId: `${prefix}_ward_btn`,
+        panelId: `${prefix}_ward_panel`,
+        placeholderDisabled: 'Select Municipality first / पहिला स्थानीय तह छान्नुहोस्',
+        placeholderEnabled: 'Select Ward Number / वडा नं. छान्नुहोस्',
+        onChange: () => {
+          updateSummary();
+        },
+      });
+
+      const provinceItems = NEPAL_DATA.provinces.map((p) => ({
+        value: p.id,
+        primary: `${p.id}. ${p.en}`,
+        secondary: p.ne,
+        displayText: `${p.en} (${p.ne})`,
+        searchText: `${p.id} ${p.en} ${p.ne}`.toLowerCase(),
+      }));
+      provinceCtrl.setOptions(provinceItems, true, true);
+      populateDistricts(provinceCtrl.hidden.value, true);
+
+      toleInput.addEventListener('input', updateSummary);
+      manualInput.addEventListener('input', updateSummary);
+      setMode(getMode());
+
+      return {
+        validate() {
+          const title = prefix === 'pickup' ? 'Pickup' : 'Destination';
+          if (getMode() === 'manual') {
+            if (manualInput.value.trim().length < 3) {
+              return { ok: false, msg: `Please write a complete ${title} address (at least 3 characters).`, input: manualInput };
+            }
+            return { ok: true };
+          }
+          if (!provinceCtrl.hidden.value) return { ok: false, msg: `Please select a ${title} Province.`, ctrl: provinceCtrl };
+          if (!districtCtrl.hidden.value) return { ok: false, msg: `Please select a ${title} District.`, ctrl: districtCtrl };
+          if (!localLevelCtrl.hidden.value) return { ok: false, msg: `Please select a ${title} Municipality / Rural Municipality.`, ctrl: localLevelCtrl };
+          if (!wardCtrl.hidden.value) return { ok: false, msg: `Please select a ${title} Ward Number.`, ctrl: wardCtrl };
+          if (toleInput.value.trim().length < 2) return { ok: false, msg: `Please enter your ${title} Exact Location / Tole.`, input: toleInput };
+          return { ok: true };
+        },
+      };
+    }
+
+    const pickupSelector = initLocationSelector('pickup', document.getElementById('summary-pickup'));
+    const destSelector = initLocationSelector('destination', document.getElementById('summary-destination'));
+
+    const formEl = document.getElementById('booking-form');
+    const clientErrEl = document.getElementById('location-client-error');
+    formEl.addEventListener('submit', (evt) => {
+      const pCheck = pickupSelector.validate();
+      const dCheck = destSelector.validate();
+      const failed = !pCheck.ok ? pCheck : (!dCheck.ok ? dCheck : null);
+      if (failed) {
+        evt.preventDefault();
+        clientErrEl.textContent = failed.msg;
+        clientErrEl.hidden = false;
+        if (failed.ctrl) {
+          failed.ctrl.btn.focus();
+          failed.ctrl.btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (failed.input) {
+          failed.input.focus();
+          failed.input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } else if (clientErrEl) {
+        clientErrEl.hidden = true;
+      }
+    });
+
+    {% if google_maps_api_key %}
+    const ATTRIBUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
+    const DEFAULT_CENTER = { lat: 27.7172, lng: 85.3240 };
+    const pickupLatEl = document.getElementById('pickup_lat');
+    const pickupLngEl = document.getElementById('pickup_lng');
+    const destLatEl = document.getElementById('destination_lat');
+    const destLngEl = document.getElementById('destination_lng');
+    const sumPickupCoords = document.getElementById('summary-pickup-coords');
+    const sumDestCoords = document.getElementById('summary-destination-coords');
+    const pickupToleEl = document.getElementById('pickup_tole');
+    const destToleEl = document.getElementById('destination_tole');
+
+    let mapInstance = null;
+    let pickupMarker = null;
+    let destMarker = null;
+    let activePinMode = 'pickup';
+    let mapInitialized = false;
+
+    const toggleMapBtn = document.getElementById('btn-toggle-map');
+    const mapPanel = document.getElementById('map-picker-panel');
+    const modePickupBtn = document.getElementById('mode-pickup');
+    const modeDestBtn = document.getElementById('mode-destination');
+    const mapStatusEl = document.getElementById('map-picker-status');
+    const useMyLocBtn = document.getElementById('btn-use-my-location');
+
+    function syncCoordsSummary() {
+      if (sumPickupCoords) {
+        sumPickupCoords.textContent = (pickupLatEl.value && pickupLngEl.value)
+          ? `GPS Pin: (${pickupLatEl.value}, ${pickupLngEl.value})`
+          : '';
+      }
+      if (sumDestCoords) {
+        sumDestCoords.textContent = (destLatEl.value && destLngEl.value)
+          ? `GPS Pin: (${destLatEl.value}, ${destLngEl.value})`
+          : '';
+      }
+    }
+
+    function setPinMode(mode) {
+      activePinMode = mode;
+      if (mode === 'pickup') {
+        modePickupBtn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-[#0f1e3d] text-white border border-[#0f1e3d] cursor-pointer';
+        modeDestBtn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:border-orange-400 cursor-pointer';
+        mapStatusEl.innerHTML = 'Click anywhere on the map to pin GPS coordinates for <strong>Pickup</strong>.';
+      } else {
+        modeDestBtn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-orange-500 text-white border border-orange-500 cursor-pointer';
+        modePickupBtn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:border-[#0f1e3d] cursor-pointer';
+        mapStatusEl.innerHTML = 'Click anywhere on the map to pin GPS coordinates for <strong>Destination</strong>.';
+      }
+    }
+
+    modePickupBtn.addEventListener('click', () => setPinMode('pickup'));
+    modeDestBtn.addEventListener('click', () => setPinMode('destination'));
+
+    function createPinBadge(letter, bgHex) {
+      const badge = document.createElement('div');
+      badge.textContent = letter;
+      badge.style.backgroundColor = bgHex;
+      badge.style.color = '#ffffff';
+      badge.style.width = '30px';
+      badge.style.height = '30px';
+      badge.style.borderRadius = '9999px';
+      badge.style.border = '2px solid #ffffff';
+      badge.style.display = 'flex';
+      badge.style.alignItems = 'center';
+      badge.style.justifyContent = 'center';
+      badge.style.fontWeight = '800';
+      badge.style.fontSize = '13px';
+      badge.style.boxShadow = '0 4px 10px rgba(15, 30, 61, 0.35)';
+      return badge;
+    }
+
+    async function placeMarkerOnMap(kind, latLng) {
+      if (!mapInstance) return;
+      const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
+      const pos = { lat: Number(latLng.lat), lng: Number(latLng.lng) };
+
+      if (kind === 'pickup') {
+        if (pickupMarker) pickupMarker.position = pos;
+        else {
+          pickupMarker = new AdvancedMarkerElement({ map: mapInstance, position: pos, title: 'Pickup Pin' });
+          pickupMarker.append(createPinBadge('P', '#0f1e3d'));
+        }
+      } else {
+        if (destMarker) destMarker.position = pos;
+        else {
+          destMarker = new AdvancedMarkerElement({ map: mapInstance, position: pos, title: 'Destination Pin' });
+          destMarker.append(createPinBadge('D', '#f97316'));
+        }
+      }
+
+      if (pickupMarker && destMarker && pickupMarker.position && destMarker.position) {
+        const bounds = new google.maps.LatLngBounds();
+        bounds.extend(pickupMarker.position);
+        bounds.extend(destMarker.position);
+        mapInstance.fitBounds(bounds, 56);
+      } else {
+        mapInstance.panTo(pos);
+        if ((mapInstance.getZoom() || 0) < 13) mapInstance.setZoom(14);
+      }
+    }
+
+    async function reverseGeocodeAndApply(kind, lat, lng) {
+      const latStr = lat.toFixed(6);
+      const lngStr = lng.toFixed(6);
+      if (kind === 'pickup') {
+        pickupLatEl.value = latStr;
+        pickupLngEl.value = lngStr;
+      } else {
+        destLatEl.value = latStr;
+        destLngEl.value = lngStr;
+      }
+      syncCoordsSummary();
+
+      if (mapStatusEl) mapStatusEl.textContent = `Pinned (${latStr}, ${lngStr}). Looking up street/landmark...`;
+      try {
+        const resp = await fetch(`/maps/reverse-geocode?lat=${encodeURIComponent(latStr)}&lng=${encodeURIComponent(lngStr)}`);
+        if (resp.status === 429) {
+          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+          if (mapStatusEl) mapStatusEl.textContent = `Pinned (${latStr}, ${lngStr}).`;
+          return;
+        }
+        const data = await resp.json();
+        const resolved = data && data.formatted_address ? data.formatted_address : '';
+        if (resolved) {
+          const isManualMode = document.getElementById(`${kind}_mode`).value === 'manual';
+          const targetManual = document.getElementById(`${kind}_manual`);
+          const targetTole = kind === 'pickup' ? pickupToleEl : destToleEl;
+          if (isManualMode && targetManual && !targetManual.value.trim()) {
+            targetManual.value = resolved;
+            targetManual.dispatchEvent(new Event('input'));
+          } else if (!isManualMode && targetTole && !targetTole.value.trim()) {
+            targetTole.value = resolved.split(',')[0].trim();
+            targetTole.dispatchEvent(new Event('input'));
+          }
+          if (mapStatusEl) mapStatusEl.textContent = `${kind === 'pickup' ? 'Pickup' : 'Destination'} GPS pinned near: ${resolved}`;
+        }
+      } catch (_err) {
+        if (mapStatusEl) mapStatusEl.textContent = `Pinned (${latStr}, ${lngStr}).`;
+      }
+    }
+
+    async function ensureMapInitialized() {
+      if (mapInitialized) return;
+      mapInitialized = true;
+      try {
+        const [{ Map }] = await Promise.all([
+          google.maps.importLibrary('maps'),
+          google.maps.importLibrary('marker'),
+        ]);
+        const initialCenter = (pickupLatEl.value && pickupLngEl.value)
+          ? { lat: parseFloat(pickupLatEl.value), lng: parseFloat(pickupLngEl.value) }
+          : DEFAULT_CENTER;
+
+        mapInstance = new Map(document.getElementById('booking-map'), {
+          center: initialCenter,
+          zoom: 12,
+          mapId: 'DEMO_MAP_ID',
+          gestureHandling: 'cooperative',
+          mapTypeControl: false,
+          streetViewControl: false,
+          internalUsageAttributionIds: [ATTRIBUTION_ID],
+        });
+
+        if (pickupLatEl.value && pickupLngEl.value) {
+          await placeMarkerOnMap('pickup', { lat: parseFloat(pickupLatEl.value), lng: parseFloat(pickupLngEl.value) });
+        }
+        if (destLatEl.value && destLngEl.value) {
+          await placeMarkerOnMap('destination', { lat: parseFloat(destLatEl.value), lng: parseFloat(destLngEl.value) });
+        }
+
+        mapInstance.addListener('click', async (event) => {
+          if (!event.latLng) return;
+          const pos = event.latLng.toJSON();
+          await placeMarkerOnMap(activePinMode, pos);
+          await reverseGeocodeAndApply(activePinMode, pos.lat, pos.lng);
+        });
+      } catch (err) {
+        const msg = String(err || '');
+        if (msg.includes('Quota') || msg.includes('429')) {
+          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+        }
+      }
+    }
+
+    if (toggleMapBtn && mapPanel) {
+      toggleMapBtn.addEventListener('click', async () => {
+        const opening = mapPanel.hidden;
+        mapPanel.hidden = !opening;
+        toggleMapBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        toggleMapBtn.textContent = opening ? 'Hide Map Picker' : 'Open Map Picker';
+        if (opening) await ensureMapInitialized();
+      });
+    }
+
+    if (useMyLocBtn) {
+      useMyLocBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) return;
+        useMyLocBtn.textContent = 'Locating...';
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            useMyLocBtn.textContent = 'Use GPS';
+            const pos = { lat: position.coords.latitude, lng: position.coords.longitude };
+            if (mapPanel && mapPanel.hidden) {
+              mapPanel.hidden = false;
+              toggleMapBtn.setAttribute('aria-expanded', 'true');
+              toggleMapBtn.textContent = 'Hide Map Picker';
+            }
+            await ensureMapInitialized();
+            await placeMarkerOnMap('pickup', pos);
+            await reverseGeocodeAndApply('pickup', pos.lat, pos.lng);
+          },
+          () => {
+            useMyLocBtn.textContent = 'GPS Unavailable';
+            setTimeout(() => { useMyLocBtn.textContent = 'Use GPS'; }, 2500);
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+    }
+    {% endif %}
+  })();
+</script>
+{% endif %}
+{% endblock %}

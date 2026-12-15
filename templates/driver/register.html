@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Driver Registration — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+  <div class="mb-4">
+    <a href="{{ url_for('home') }}" class="text-sm font-semibold text-[#0f1e3d] hover:text-orange-600">
+      &larr; Back to Role Selection
+    </a>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-9 shadow-md">
+    <div class="mb-7">
+      <p class="text-sm font-bold uppercase tracking-wider text-orange-600">Driver Partner Onboarding</p>
+      <h1 class="text-3xl font-extrabold text-[#0f1e3d] mt-1">Register as Driver</h1>
+      <p class="text-slate-600 text-base mt-2">
+        Add your license, vehicle details, category, and service location. An administrator will review and approve your registration.
+      </p>
+    </div>
+
+    <form method="post" action="{{ url_for('driver_register') }}" class="space-y-6">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Driver Personal Details -->
+      <div class="space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-[#0f1e3d] pb-2 border-b border-slate-200">1. Driver Information</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="full_name" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name *</label>
+            <input id="full_name" type="text" name="full_name" required value="{{ form_data.full_name }}" placeholder="e.g. Ramesh Thapa" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="license_number" class="block text-sm font-semibold text-slate-700 mb-1.5">Driving License Number *</label>
+            <input id="license_number" type="text" name="license_number" required value="{{ form_data.license_number }}" placeholder="e.g. 04-06-00124589" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base uppercase focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address *</label>
+            <input id="email" type="email" name="email" required value="{{ form_data.email }}" placeholder="driver@example.com" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="mobile" class="block text-sm font-semibold text-slate-700 mb-1.5">Mobile Number *</label>
+            <input id="mobile" type="tel" name="mobile" required value="{{ form_data.mobile }}" placeholder="98XXXXXXXX" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+        </div>
+        <div>
+          <label for="address" class="block text-sm font-semibold text-slate-700 mb-1.5">Home / Base Address *</label>
+          <input id="address" type="text" name="address" required value="{{ form_data.address }}" placeholder="City, Municipality, District" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+      </div>
+
+      <!-- Vehicle Details -->
+      <div class="space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-[#0f1e3d] pb-2 border-b border-slate-200">2. Vehicle Details</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="vehicle_name" class="block text-sm font-semibold text-slate-700 mb-1.5">Vehicle Model / Name *</label>
+            <input id="vehicle_name" type="text" name="vehicle_name" required value="{{ form_data.vehicle_name }}" placeholder="e.g. Swift Dzire / Bajaj Auto" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="vehicle_category" class="block text-sm font-semibold text-slate-700 mb-1.5">Vehicle Category *</label>
+            <select id="vehicle_category" name="vehicle_category" required class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if form_data.vehicle_category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="vehicle_plate" class="block text-sm font-semibold text-slate-700 mb-1.5">Plate Number *</label>
+            <input id="vehicle_plate" type="text" name="vehicle_plate" required value="{{ form_data.vehicle_plate }}" placeholder="e.g. BA 2 CHA 4411" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base uppercase focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="passenger_capacity" class="block text-sm font-semibold text-slate-700 mb-1.5">Passenger Capacity *</label>
+            <input id="passenger_capacity" type="number" name="passenger_capacity" required min="1" max="80" step="1" value="{{ form_data.passenger_capacity }}" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="transmission" class="block text-sm font-semibold text-slate-700 mb-1.5">Transmission</label>
+            <select id="transmission" name="transmission" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+              {% for tr in transmissions %}
+                <option value="{{ tr }}" {% if form_data.transmission == tr %}selected{% endif %}>{{ tr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="fuel_type" class="block text-sm font-semibold text-slate-700 mb-1.5">Fuel Type</label>
+            <select id="fuel_type" name="fuel_type" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+              {% for fl in fuels %}
+                <option value="{{ fl }}" {% if form_data.fuel_type == fl %}selected{% endif %}>{{ fl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Service Location -->
+      <div class="space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-[#0f1e3d] pb-2 border-b border-slate-200">3. Service Location in Nepal</h2>
+        <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" name="serves_all_nepal" id="serves_all_nepal" {% if form_data.serves_all_nepal %}checked{% endif %} class="w-5 h-5 accent-orange-500 rounded">
+          <span class="text-sm font-semibold text-[#0f1e3d]">I serve pickups across All Nepal (Long-distance &amp; Nationwide)</span>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="service_province_id" class="block text-sm font-semibold text-slate-700 mb-1.5">Service Province</label>
+            <select id="service_province_id" name="service_province_id" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="">Select Province</option>
+            </select>
+          </div>
+          <div>
+            <label for="service_district_id" class="block text-sm font-semibold text-slate-700 mb-1.5">Service District</label>
+            <select id="service_district_id" name="service_district_id" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="">Select District</option>
+            </select>
+          </div>
+          <div>
+            <label for="service_local_level_id" class="block text-sm font-semibold text-slate-700 mb-1.5">Municipality / Gaunpalika</label>
+            <select id="service_local_level_id" name="service_local_level_id" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="">Select Local Level</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="service_area" class="block text-sm font-semibold text-slate-700 mb-1.5">Primary Operating Area / City Keywords</label>
+          <input id="service_area" type="text" name="service_area" value="{{ form_data.service_area }}" placeholder="e.g. Butwal, Tilottama, Kalanki, Pokhara Lakeside" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-[#0f1e3d] pb-2 border-b border-slate-200">4. Account Security</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password *</label>
+            <input id="password" type="password" name="password" required minlength="6" placeholder="Min. 6 characters" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div>
+            <label for="confirm_password" class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm Password *</label>
+            <input id="confirm_password" type="password" name="confirm_password" required minlength="6" placeholder="Re-enter password" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full min-h-[50px] py-3.5 px-6 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition-colors cursor-pointer">
+        Register Driver Account
+      </button>
+    </form>
+
+    <p class="text-sm text-slate-600 text-center mt-6 pt-5 border-t border-slate-200">
+      Already registered as a driver?
+      <a href="{{ url_for('driver_login') }}" class="font-bold text-[#0f1e3d] hover:text-orange-600">Sign in here</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const NEPAL_DATA = {{ nepal_locations|tojson }};
+    const provSel = document.getElementById('service_province_id');
+    const distSel = document.getElementById('service_district_id');
+    const llSel = document.getElementById('service_local_level_id');
+
+    const initProv = {{ form_data.service_province_id|tojson }};
+    const initDist = {{ form_data.service_district_id|tojson }};
+    const initLL = {{ form_data.service_local_level_id|tojson }};
+
+    for (const p of NEPAL_DATA.provinces) {
+      const opt = document.createElement('option');
+      opt.value = String(p.id);
+      opt.textContent = `${p.en} (${p.ne})`;
+      if (String(p.id) === String(initProv)) opt.selected = true;
+      provSel.appendChild(opt);
+    }
+
+    function fillDistricts(provId, selectedDist) {
+      distSel.innerHTML = '<option value="">Select District</option>';
+      llSel.innerHTML = '<option value="">Select Local Level</option>';
+      if (!provId) return;
+      for (const d of NEPAL_DATA.districts) {
+        if (String(d.pid) === String(provId)) {
+          const opt = document.createElement('option');
+          opt.value = String(d.id);
+          opt.textContent = `${d.en} (${d.ne})`;
+          if (String(d.id) === String(selectedDist)) opt.selected = true;
+          distSel.appendChild(opt);
+        }
+      }
+    }
+
+    function fillLocalLevels(distId, selectedLL) {
+      llSel.innerHTML = '<option value="">Select Local Level</option>';
+      if (!distId) return;
+      for (const ll of NEPAL_DATA.localLevels) {
+        if (String(ll.did) === String(distId)) {
+          const opt = document.createElement('option');
+          opt.value = String(ll.id);
+          opt.textContent = `${ll.en} (${ll.ne})`;
+          if (String(ll.id) === String(selectedLL)) opt.selected = true;
+          llSel.appendChild(opt);
+        }
+      }
+    }
+
+    provSel.addEventListener('change', () => fillDistricts(provSel.value, ''));
+    distSel.addEventListener('change', () => fillLocalLevels(distSel.value, ''));
+
+    fillDistricts(initProv, initDist);
+    fillLocalLevels(initDist, initLL);
+  })();
+</script>
+{% endblock %}

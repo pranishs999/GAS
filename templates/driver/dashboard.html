@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Driver Dashboard — Garm Auto Sewa{% endblock %}
+
+{% block content %}
+<section class="bg-[#0f1e3d] text-white py-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <p class="text-sm font-bold uppercase tracking-wider text-orange-400">Driver Partner Portal</p>
+        {% if profile.approval_status == 'Approved' %}
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Admin Approved</span>
+        {% elif profile.approval_status == 'Rejected' %}
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">Registration Rejected</span>
+        {% else %}
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">Pending Admin Approval</span>
+        {% endif %}
+      </div>
+      <h1 class="text-3xl font-extrabold mt-1">Welcome, {{ current_user.full_name }}</h1>
+      <p class="text-slate-300 text-sm mt-1">
+        {{ profile.vehicle_name }} ({{ profile.vehicle_category }}) &bull; Plate: <strong class="text-white tabular-nums">{{ profile.vehicle_plate }}</strong> &bull;
+        Service Area: <strong class="text-white">{{ profile.service_location_display }}</strong>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <form method="post" action="{{ url_for('driver_toggle_availability') }}" class="flex items-center gap-2 bg-white/10 p-1.5 rounded-xl border border-white/15">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button
+          type="submit"
+          name="availability"
+          value="online"
+          {% if profile.approval_status != 'Approved' %}disabled{% endif %}
+          class="px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {% if profile.is_online %}bg-emerald-500 text-white shadow-sm{% else %}text-slate-200 hover:bg-white/10{% endif %}"
+        >
+          Online
+        </button>
+        <button
+          type="submit"
+          name="availability"
+          value="offline"
+          class="px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer {% if not profile.is_online %}bg-slate-600 text-white shadow-sm{% else %}text-slate-200 hover:bg-white/10{% endif %}"
+        >
+          Offline
+        </button>
+      </form>
+
+      <a href="{{ url_for('driver_profile') }}" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition-colors">
+        Edit Profile &amp; Vehicle
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+  {% if profile.approval_status == 'Pending' %}
+    <div class="p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950">
+      <h2 class="font-bold text-base">Account Pending Administrator Approval</h2>
+      <p class="text-sm mt-1">
+        Your driver profile and vehicle details have been submitted. Once an administrator approves your registration, you can switch Online to receive matching customer ride requests.
+      </p>
+    </div>
+  {% elif profile.approval_status == 'Rejected' %}
+    <div class="p-5 rounded-2xl bg-rose-50 border border-rose-300 text-rose-950">
+      <h2 class="font-bold text-base">Registration Rejected</h2>
+      <p class="text-sm mt-1">
+        Your driver registration was not approved. Please review your vehicle &amp; license details in Driver Profile or contact the dispatch desk.
+      </p>
+    </div>
+  {% elif not profile.is_online %}
+    <div class="p-5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-bold text-base text-[#0f1e3d]">You Are Currently Offline</h2>
+        <p class="text-sm text-slate-600 mt-0.5">Switch your status to <strong>Online</strong> above to start receiving new customer ride requests for {{ profile.vehicle_category }} in {{ profile.service_location_display }}.</p>
+      </div>
+      <form method="post" action="{{ url_for('driver_toggle_availability') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="availability" value="online">
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm cursor-pointer">
+          Go Online Now
+        </button>
+      </form>
+    </div>
+  {% endif %}
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <p class="text-xs font-bold uppercase text-slate-500">Availability</p>
+      <p class="text-2xl font-extrabold mt-2 {% if profile.is_online %}text-emerald-600{% else %}text-slate-600{% endif %}">
+        {{ 'Online' if profile.is_online else 'Offline' }}
+      </p>
+    </div>
+    <div class="bg-white rounded-2xl border border-amber-200 p-5 shadow-sm">
+      <p class="text-xs font-bold uppercase text-amber-700">New Requests</p>
+      <p class="text-3xl font-extrabold text-amber-600 mt-2 tabular-nums">{{ pending_dispatches|length }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm">
+      <p class="text-xs font-bold uppercase text-emerald-700">Active Rides</p>
+      <p class="text-3xl font-extrabold text-emerald-600 mt-2 tabular-nums">{{ active_rides|length }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-sky-200 p-5 shadow-sm">
+      <p class="text-xs font-bold uppercase text-sky-700">Completed Rides</p>
+      <p class="text-3xl font-extrabold text-sky-600 mt-2 tabular-nums">{{ completed_rides|length }}</p>
+    </div>
+  </div>
+
+  <!-- Incoming Ride Requests -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <h2 class="text-xl font-bold text-[#0f1e3d]">Incoming Ride Requests</h2>
+        <p class="text-sm text-slate-600">First eligible driver to accept secures the ride. Customer personal contact info stays protected until acceptance.</p>
+      </div>
+    </div>
+
+    {% if pending_dispatches %}
+      <div class="space-y-4">
+        {% for d in pending_dispatches %}
+          {% set b = d.booking %}
+          <article class="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2 flex-1">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-xs font-bold text-[#0f1e3d] bg-white px-2.5 py-1 rounded-md border border-slate-200 tabular-nums">{{ b.booking_reference }}</span>
+                {% include "_status_badge.html" %}
+                <span class="text-xs font-semibold text-slate-600">{{ b.vehicle.category }} &bull; {{ b.passenger_count or b.vehicle.passenger_capacity }} Passengers</span>
+              </div>
+
+              <p class="text-base font-bold text-[#0f1e3d]">
+                Requested by {{ mask_customer_name(b.customer.full_name) }}
+                <span class="text-xs font-normal text-slate-500 ml-1">(Phone shared after acceptance)</span>
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-white p-3.5 rounded-xl border border-slate-200">
+                <p><strong class="text-[#0f1e3d]">Pickup:</strong> {{ b.pickup_location }}</p>
+                <p><strong class="text-orange-600">Destination:</strong> {{ b.destination }}</p>
+                <p class="tabular-nums text-slate-700">
+                  <strong>Dates:</strong> {{ b.pickup_date.strftime('%b %d, %Y') }}{% if b.return_date != b.pickup_date %} – {{ b.return_date.strftime('%b %d, %Y') }}{% endif %}
+                </p>
+                <p class="tabular-nums text-slate-700">
+                  <strong>Pickup Time:</strong> {{ b.pickup_time or '08:00' }} &bull; <strong>Passengers:</strong> {{ b.passenger_count or b.vehicle.passenger_capacity }}
+                </p>
+              </div>
+              {% if b.notes %}
+                <p class="text-xs text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200">Trip Notes: {{ b.notes }}</p>
+              {% endif %}
+            </div>
+
+            <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4 shrink-0">
+              <div class="lg:text-right">
+                <span class="block text-xs text-slate-500">Estimated Fare</span>
+                <span class="text-2xl font-extrabold text-orange-600 tabular-nums">NPR {{ "{:,.0f}".format(b.total_price) }}</span>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <form method="post" action="{{ url_for('driver_accept_request', booking_id=b.id) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer">
+                    Accept Ride
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('driver_reject_request', booking_id=b.id) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">
+                    Reject
+                  </button>
+                </form>
+                <a href="{{ url_for('booking_detail', booking_id=b.id) }}" class="px-4 py-2.5 rounded-xl bg-[#0f1e3d] hover:bg-[#1a3161] text-white text-sm font-semibold">
+                  Details
+                </a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-8 bg-slate-50 rounded-xl border border-slate-200">
+        <p class="font-bold text-[#0f1e3d]">No Pending Ride Requests Right Now</p>
+        <p class="text-sm text-slate-600 mt-1">Matching requests for {{ profile.vehicle_category }} in {{ profile.service_location_display }} will appear here when you are Online.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Accepted & Active Rides -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+    <h2 class="text-xl font-bold text-[#0f1e3d]">Accepted &amp; Active Rides</h2>
+
+    {% if active_rides %}
+      <div class="space-y-4">
+        {% for b in active_rides %}
+          <article class="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2 flex-1">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-xs font-bold text-[#0f1e3d] bg-white px-2.5 py-1 rounded-md border border-slate-200 tabular-nums">{{ b.booking_reference }}</span>
+                {% include "_status_badge.html" %}
+                <span class="text-xs font-semibold text-slate-600">{{ b.passenger_count or b.vehicle.passenger_capacity }} Passengers</span>
+              </div>
+
+              <p class="text-base font-bold text-[#0f1e3d]">
+                Customer: {{ b.customer.full_name }} &bull;
+                <span class="text-orange-600 tabular-nums">{{ b.customer.mobile }}</span>
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-white p-3.5 rounded-xl border border-slate-200">
+                <p><strong class="text-[#0f1e3d]">Pickup:</strong> {{ b.pickup_location }}</p>
+                <p><strong class="text-orange-600">Destination:</strong> {{ b.destination }}</p>
+                <p class="tabular-nums text-slate-700">
+                  <strong>Dates:</strong> {{ b.pickup_date.strftime('%b %d, %Y') }}{% if b.return_date != b.pickup_date %} – {{ b.return_date.strftime('%b %d, %Y') }}{% endif %}
+                </p>
+                <p class="tabular-nums text-slate-700">
+                  <strong>Pickup Time:</strong> {{ b.pickup_time or '08:00' }} &bull; <strong>Fare:</strong> NPR {{ "{:,.0f}".format(b.total_price) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              {% if b.status in ('Accepted', 'Approved') %}
+                <form method="post" action="{{ url_for('driver_update_ride_status', booking_id=b.id) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Arrived">
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">
+                    Mark Arrived
+                  </button>
+                </form>
+              {% endif %}
+              {% if b.status in ('Accepted', 'Approved', 'Arrived') %}
+                <form method="post" action="{{ url_for('driver_update_ride_status', booking_id=b.id) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Started">
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold cursor-pointer">
+                    Start Ride
+                  </button>
+                </form>
+              {% endif %}
+              {% if b.status in ('Accepted', 'Approved', 'Arrived', 'Started') %}
+                <form method="post" action="{{ url_for('driver_update_ride_status', booking_id=b.id) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Completed">
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer">
+                    Mark Completed
+                  </button>
+                </form>
+              {% endif %}
+              <a href="{{ url_for('booking_detail', booking_id=b.id) }}" class="px-4 py-2.5 rounded-xl bg-[#0f1e3d] hover:bg-[#1a3161] text-white text-sm font-semibold">
+                Details
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-600 bg-slate-50 rounded-xl p-6 text-center border border-slate-200">
+        No active rides assigned to you right now.
+      </p>
+    {% endif %}
+  </div>
+
+  <!-- Completed Rides -->
+  {% if completed_rides %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <h2 class="text-xl font-bold text-[#0f1e3d]">Completed Rides History</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 pr-4">Reference</th>
+              <th class="py-3 pr-4">Customer</th>
+              <th class="py-3 pr-4">Route</th>
+              <th class="py-3 pr-4">Date &amp; Time</th>
+              <th class="py-3 pr-4">Passengers</th>
+              <th class="py-3 pr-4">Fare</th>
+              <th class="py-3 text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for b in completed_rides %}
+              <tr>
+                <td class="py-3.5 pr-4 font-bold text-[#0f1e3d] tabular-nums whitespace-nowrap">{{ b.booking_reference }}</td>
+                <td class="py-3.5 pr-4 font-medium text-slate-800">{{ b.customer.full_name }}</td>
+                <td class="py-3.5 pr-4 text-slate-600">{{ b.pickup_location }} &rarr; {{ b.destination }}</td>
+                <td class="py-3.5 pr-4 text-slate-600 tabular-nums whitespace-nowrap">{{ b.pickup_date.strftime('%b %d, %Y') }} ({{ b.pickup_time or '08:00' }})</td>
+                <td class="py-3.5 pr-4 tabular-nums">{{ b.passenger_count or b.vehicle.passenger_capacity }}</td>
+                <td class="py-3.5 pr-4 font-bold text-orange-600 tabular-nums whitespace-nowrap">NPR {{ "{:,.0f}".format(b.total_price) }}</td>
+                <td class="py-3.5 text-right">{% include "_status_badge.html" %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
